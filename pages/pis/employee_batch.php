@@ -107,7 +107,8 @@ const EMP_BATCH_REQUIRED = ['employee_no', 'last_name', 'first_name', 'gender', 
 
 $cols = emp_batch_columns();
 $f = [
-    'company' => trim((string)get('company', '')), 'branch_id' => (int)get('branch_id', 0) ?: null, 'org_unit_id' => (int)get('org_unit_id', 0) ?: null,
+    // v37: one, two or more companies and branches (company[]=..., branch_id[]=...)
+    'company' => company_keys(get('company')), 'branch_id' => array_values(id_list(get('branch_id'))), 'org_unit_id' => (int)get('org_unit_id', 0) ?: null,
     'employee_group_id' => (int)get('employee_group_id', 0) ?: null, 'status' => get('status', 'active') === 'all' ? 'all' : (get('status', 'active') === 'separated' ? 'separated' : 'active'),
     'q' => trim((string)get('q', '')),
 ];
@@ -220,13 +221,11 @@ if ($f['status'] !== 'all') {
     $where[] = 'e.status = ?';
     $params[] = $f['status'];
 }
-if ($f['company'] !== '') {
-    $where[] = "e.default_branch_id IN (SELECT id FROM branches WHERE COALESCE(NULLIF(company_code, ''), company_name, name) = ?)";
-    $params[] = $f['company'];
+if ($f['company']) {
+    $where[] = company_filter_sql('e.default_branch_id', $f['company'], $params);
 }
 if ($f['branch_id']) {
-    $where[] = 'e.default_branch_id = ?';
-    $params[] = $f['branch_id'];
+    $where[] = sql_in('e.default_branch_id', $f['branch_id']);
 }
 if ($f['org_unit_id']) {
     $where[] = 'e.org_unit_id IN (' . implode(',', array_map('intval', org_descendant_ids($f['org_unit_id']))) . ')';
@@ -239,7 +238,7 @@ if ($f['q'] !== '') {
     $where[] = search_words_sql(['e.employee_no', 'e.last_name', 'e.first_name', 'e.position', 'e.biometric_id'], $f['q'], $params);
 }
 $list = rows('SELECT e.* FROM employees e WHERE ' . implode(' AND ', $where) . user_scope_sql('e') . ' ORDER BY e.last_name, e.first_name LIMIT 500', $params);
-$companies = pairs("SELECT DISTINCT COALESCE(NULLIF(company_code, ''), company_name, name) AS k, COALESCE(NULLIF(company_name, ''), name) FROM branches WHERE is_active = 1 ORDER BY 2");
+$companies = company_options();
 $canEdit = can('employee_batch.edit');
 $canSalary = salary_can('edit');
 
@@ -250,8 +249,8 @@ page_header('Masterfile Batch Edit', [
 ?>
 <form method="get" class="card filters" id="ebFilters">
   <input type="hidden" name="p" value="employee_batch">
-  <label>Company<select name="company"><?= options($companies, $f['company'] !== '' ? $f['company'] : null, 'All companies') ?></select></label>
-  <label>Branch<select name="branch_id"><?= options(pairs("SELECT id, CONCAT(COALESCE(branch_code, code), ' — ', name) FROM branches WHERE is_active = 1 ORDER BY company_code, branch_code, code"), $f['branch_id'], 'All branches') ?></select></label>
+  <?= multi_pick('company', 'Company', $companies, $f['company'], 'All companies', ['strings' => true]) ?>
+  <?= multi_pick('branch_id', 'Branch', pairs("SELECT id, CONCAT(COALESCE(branch_code, code), ' — ', name) FROM branches WHERE is_active = 1 ORDER BY company_code, branch_code, code"), $f['branch_id'], 'All branches') ?>
   <label>Department<select name="org_unit_id"><?= options(org_unit_options(), $f['org_unit_id'], 'All departments') ?></select></label>
   <label>Employee group<select name="employee_group_id"><?= options(emp_group_options(), $f['employee_group_id'], 'All groups') ?></select></label>
   <label>Status<select name="status"><?= options(['active' => 'Active', 'separated' => 'Separated', 'all' => 'All'], $f['status']) ?></select></label>

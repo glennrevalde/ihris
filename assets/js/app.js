@@ -2497,6 +2497,13 @@
     box.addEventListener('toggle', function () {
       if (box.open) {
         all('details.mpick[open]').forEach(function (o) { if (o !== box) o.open = false; });
+        // v37: a list near the right edge of the page opens toward the left, so it is never cut off
+        var panel = box.querySelector('.mpick-panel');
+        if (panel && window.innerWidth > 760) {
+          panel.style.left = ''; panel.style.right = '';
+          var r = panel.getBoundingClientRect();
+          if (r.right > document.documentElement.clientWidth - 8) { panel.style.left = 'auto'; panel.style.right = '0'; }
+        }
         if (find) setTimeout(function () { find.focus(); }, 30);
         return;
       }

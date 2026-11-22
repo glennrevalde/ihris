@@ -1,6 +1,7 @@
 <?php
+// v37: Company and Branch take one, two or more choices (company[]=..., branch[]=...), searched as you type
 $f = [
-    'q' => get('q', ''), 'status' => get('status', 'active'), 'ou' => get('ou', ''), 'branch' => get('branch', ''),
+    'q' => get('q', ''), 'status' => get('status', 'active'), 'ou' => get('ou', ''), 'company' => company_keys(get('company')), 'branch' => id_list(get('branch')),
     'pg' => get('pg', ''), 'es' => get('es', ''),
 ];
 $where = ['1=1'];
@@ -14,7 +15,13 @@ if ($f['ou'] !== '') {
     $where[] = 'e.org_unit_id IN (' . in_list($ids) . ')';
     $params = array_merge($params, $ids);
 }
-foreach (['branch' => 'e.default_branch_id', 'pg' => 'e.pay_group_id', 'es' => 'e.employment_status'] as $k => $col) {
+if ($f['company']) {
+    $where[] = company_filter_sql('e.default_branch_id', $f['company'], $params);
+}
+if ($f['branch']) {
+    $where[] = sql_in('e.default_branch_id', $f['branch']);
+}
+foreach (['pg' => 'e.pay_group_id', 'es' => 'e.employment_status'] as $k => $col) {
     if ($f[$k] !== '') {
         $where[] = "$col = ?";
         $params[] = $f[$k];
@@ -51,7 +58,7 @@ if (can('rpt_201_master.view')) {
     $actions .= ' <a class="btn" href="' . url('rpt_201_master') . '">201 File Masterlisting</a>';
 }
 if (can('employee_batch.view')) {
-    $actions .= ' <a class="btn" href="' . h(url('employee_batch', array_filter(['branch_id' => $f['branch'] ?: null, 'org_unit_id' => $f['ou'] ?: null, 'q' => $f['q'] ?: null]))) . '">Batch edit</a>';
+    $actions .= ' <a class="btn" href="' . h(url('employee_batch', array_filter(['company' => $f['company'] ?: null, 'branch_id' => $f['branch'] ? array_values($f['branch']) : null, 'org_unit_id' => $f['ou'] ?: null, 'q' => $f['q'] ?: null]))) . '">Batch edit</a>';
 }
 if (can('employees.import')) {
     $actions .= ' <a class="btn" href="' . url('employee_import') . '">Import CSV</a>';
@@ -65,7 +72,8 @@ page_header('Employee Masterfile', ['subtitle' => 'Digital 201 files — the sin
   <input type="hidden" name="p" value="employees">
   <label class="grow">Search<input type="search" name="q" value="<?= h($f['q']) ?>" placeholder="Type a name, employee no., position or biometric ID" autocomplete="off"></label>
   <label>Unit<select name="ou"><?= options(org_unit_options(), $f['ou'], 'All units') ?></select></label>
-  <label>Branch<select name="branch"><?= options(branch_options(false), $f['branch'], 'All branches') ?></select></label>
+  <?= multi_pick('company', 'Company', company_options(false), $f['company'], 'All companies', ['strings' => true, 'class' => 'mf-company']) ?>
+  <?= multi_pick('branch', 'Branch', branch_options(false), $f['branch'], 'All branches', ['class' => 'mf-branch']) ?>
   <label>Pay group<select name="pg"><?= options(pay_group_options(), $f['pg'], 'All') ?></select></label>
   <label>Employment<select name="es"><?= options(EMPLOYMENT_STATUSES, $f['es'], 'All') ?></select></label>
   <label>Status<select name="status"><?= options(['active' => 'Active', 'separated' => 'Separated', 'all' => 'All'], $f['status']) ?></select></label>

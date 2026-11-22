@@ -91,6 +91,45 @@ function branch_options(bool $activeOnly = true): array
 }
 
 /**
+ * v37: the companies of the Company Table (the branches grouped by company code, else company name): key => name.
+ * Two companies with the same name are told apart by their code.
+ */
+function company_options(bool $activeOnly = true): array
+{
+    $rows = rows("SELECT COALESCE(NULLIF(company_code, ''), NULLIF(company_name, ''), name) AS k, MIN(COALESCE(NULLIF(company_name, ''), name)) AS n,
+                         MIN(NULLIF(company_code, '')) AS c
+                  FROM branches" . ($activeOnly ? ' WHERE is_active = 1' : '') . ' GROUP BY 1 ORDER BY 2, 1');
+    $count = array_count_values(array_map(fn($r) => mb_strtolower((string)$r['n']), $rows));
+    $out = [];
+    foreach ($rows as $r) {
+        $out[(string)$r['k']] = (string)$r['n'] . ($count[mb_strtolower((string)$r['n'])] > 1 && $r['c'] ? ' (' . $r['c'] . ')' : '');
+    }
+    return $out;
+}
+
+/** v37: the keys of companies chosen in a filter (company[]=key), cleaned (strings, no empties). */
+function company_keys($v): array
+{
+    $out = [];
+    foreach (is_array($v) ? $v : ($v === null || $v === '' ? [] : [$v]) as $k) {
+        if (is_scalar($k) && trim((string)$k) !== '') {
+            $out[trim((string)$k)] = trim((string)$k);
+        }
+    }
+    return array_values($out);
+}
+
+/** v37: SQL condition "the employee's branch belongs to one of these companies" (with its parameters added to $params). */
+function company_filter_sql(string $branchCol, array $keys, array &$params): string
+{
+    if (!$keys) {
+        return '1=1';
+    }
+    $params = array_merge($params, $keys);
+    return "$branchCol IN (SELECT id FROM branches WHERE COALESCE(NULLIF(company_code, ''), NULLIF(company_name, ''), name) IN (" . implode(',', array_fill(0, count($keys), '?')) . '))';
+}
+
+/**
  * Employee groups offered by the filters of the reports and the transaction forms (v16): only
  * the active ones. An employee group set to Active "No" in the Employee Group Table is not listed.
  */

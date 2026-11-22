@@ -892,7 +892,8 @@ return [
 'purpose' => 'The single source of truth for every downstream process. Everything payroll and attendance do starts from a row on this list.',
 'steps' => [
     'Use the search box for a name, an employee number, a position or a biometric ID.',
-    'Narrow the list with Unit, which includes all sub-units, Branch, Pay group, Employment and Status, then press Filter.',
+    'Narrow the list with Unit, which includes all sub-units, Company, Branch, Pay group, Employment and Status. The list follows each choice; Filter is not needed.',
+    'Company and Branch take one, two or more choices: open the list, type part of a name in Find to narrow it, tick the ones you want and press Done. Nothing ticked means all companies / branches.',
     'Press View to open the 201 file, or Edit to change the record. Only HR can edit.',
     'Press Export CSV to download exactly the rows currently filtered.',
     'Press Import CSV to load many employees from a spreadsheet at once.',
@@ -924,7 +925,7 @@ return [
 'keywords' => 'batch edit masterfile bulk update employees grid company branch department employee group position status',
 'purpose' => 'For a company with many employees: filter by Company, Branch, Department and Employee Group, change the cells of the grid and save them together, instead of opening each 201 file.',
 'steps' => [
-    'Choose the Company, Branch, Department, Employee group and Status (and Find for names or numbers), then press Show.',
+    'Choose the Company, Branch, Department, Employee group and Status (and Find for names or numbers), then press Show. Company and Branch take one, two or more choices: type in Find to narrow the list, tick them and press Done.',
     'Pick the columns with Columns: a panel with its own scroll bar lists every field of the 201 file in groups (Personal, Contact & family, Government numbers, Employment, Organization, Pay & tax, Attendance). Type in Find a field to narrow it, use Select all, Default (the usual nine columns) or Clear, then press Show.',
     'Change the cells. Each changed cell is highlighted and the count of changes is shown; Undo changes puts every cell back.',
     'Press Save changes. Only the changed cells are sent and saved.',

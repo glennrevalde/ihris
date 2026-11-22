@@ -449,7 +449,7 @@ function page_footer(): void
 <?php else: ?>
 </div>
 <?php endif; ?>
-<script src="assets/js/app.js?v=42"></script>
+<script src="assets/js/app.js?v=43"></script>
 <script src="assets/js/pdf.js?v=33"></script>
 </body>
 </html>

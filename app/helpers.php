@@ -611,7 +611,8 @@ function sql_in(string $col, array $ids): string
  */
 function multi_pick(string $name, string $caption, array $options, $selected, string $allLabel, array $opt = []): string
 {
-    $sel = array_map('strval', id_list($selected));
+    // v37: 'strings' => true for choices keyed by text (companies), otherwise ids
+    $sel = !empty($opt['strings']) ? array_map('strval', array_values(array_filter((array)$selected, fn($v) => is_scalar($v) && (string)$v !== ''))) : array_map('strval', id_list($selected));
     $chosen = array_values(array_filter(array_map('strval', array_keys($options)), fn($k) => in_array($k, $sel, true)));
     $summary = !$chosen ? $allLabel : (count($chosen) <= 2 ? implode(', ', array_map(fn($k) => (string)$options[$k], $chosen)) : count($chosen) . ' selected');
     $id = $opt['id'] ?? ('mp_' . preg_replace('/\W/', '', $name) . '_' . substr(md5($caption . $name . microtime()), 0, 5));

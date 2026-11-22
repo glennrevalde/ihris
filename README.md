@@ -208,6 +208,18 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | Multi-location hours listed by Co. / Branch | Payroll Batch Transaction and Attendance Batch Transaction Entry: choosing a company / branch lists its employees **and** everyone whose multi-location entry has hours there. Their row shows only the hours of that branch (*Part of a multi-location transaction*); saving it changes that location and the total becomes the sum of the locations again. All companies lists every transaction whole. |
 | Payroll Register and payslips by branch | Payroll Batch Register → Co. / Branch: the employees of the branch plus the multi-location employees who worked there, each with only the pay earned in that branch, its share of the employer contributions and the deductions when it is the deduction source (*Branch part*). The branch totals of all branches add up to the *All* register. **Branch payslip** opens the payslip on that branch's tab. Print Payslips with a company / branch prints the branch payslip of those employees; with All, one consolidated payslip each (or split). Print and CSV export follow the same filter. |
 
+### Additions in version 37: one, two or more companies / branches on the Employee Masterfile and the Masterfile Batch Edit
+
+No database change. The stylesheet loads as `app.css?v=45`, the script as `app.js?v=43`.
+
+| Request | Where in the app |
+|---|---|
+| Employee Masterfile: Branch with incremental searching, one, two or more branches | Personnel → Employee Masterfile → **Branch**: a list of check boxes with **Find** (narrows as you type), All, Clear and Done. Nothing ticked = all branches. The list of employees follows at once. |
+| Employee Masterfile: a "Company" filter, incremental searching, one, two or more companies | New **Company** filter next to Branch (the companies of the Company Table, by company code or name), with the same Find and check boxes. Company and Branch can be combined; Export CSV and Batch edit carry the choices along. |
+| Masterfile Batch Edit: one, two or more companies or branches | Personnel → Masterfile Batch Edit → **Company** and **Branch** take several choices the same way; the grid refreshes when the list is closed (not while there are unsaved changes). |
+
+A multi-choice list that would run past the right edge of the page now opens toward the left.
+
 ### Installable app (home-screen icon) for phones and computers
 
 G-SMaRT HRIS can be installed as an app (PWA): it gets its own icon on the phone's home screen / app drawer (or the computer's Start menu / dock) and opens **full screen, without the browser bar**, always on the latest version of the site. No app store and no separate code: the same website, the same database.
