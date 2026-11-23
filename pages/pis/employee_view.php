@@ -17,8 +17,13 @@ if (is_post() && $canEdit) {
             if (!$up) {
                 throw new RuntimeException('Please choose a file to upload.');
             }
-            $docId = insert('employee_documents', ['employee_id' => $id, 'doc_type' => post('doc_type', 'other'), 'title' => post('title') ?: $up['name'],
-                'file_path' => $up['path'], 'original_name' => $up['name'], 'uploaded_by' => user_id()]);
+            $exp = (string)post('expires_on', '');
+            if ($exp !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $exp)) {
+                throw new RuntimeException('Enter a valid expiry date.');
+            }
+            $docId = insert('employee_documents', ['employee_id' => $id, 'doc_type' => isset(EMP_DOC_TYPES[post('doc_type')]) ? post('doc_type') : 'other',
+                'title' => mb_substr(trim((string)post('title')) ?: $up['name'], 0, 150), 'file_path' => $up['path'], 'original_name' => $up['name'], 'uploaded_by' => user_id(),
+                'expires_on' => $exp ?: null, 'remarks' => mb_substr(trim((string)post('remarks')), 0, 255) ?: null, 'source' => 'hr']);
             audit('pis', 'document_upload', 'employee_documents', $docId, ['employee_id' => $id, 'title' => post('title')]);
             flash('success', 'Document uploaded to the 201 file.');
         } catch (RuntimeException $ex) {
@@ -79,6 +84,7 @@ if (is_post() && $canEdit) {
 $year = (int)(get('year') ?: date('Y'));
 $history = rows('SELECT h.*, u.username FROM employee_history h LEFT JOIN users u ON u.id = h.created_by WHERE h.employee_id = ? ORDER BY h.effective_date DESC, h.id DESC', [$id]);
 $docs = rows('SELECT * FROM employee_documents WHERE employee_id = ? ORDER BY uploaded_at DESC', [$id]);
+[$onbCount, $onbDone] = array_values(row("SELECT COUNT(*) n, COALESCE(SUM(status <> 'pending'), 0) d FROM onboarding_tasks WHERE employee_id = ?", [$id]));
 $leaves = rows('SELECT la.*, lt.name AS type_name FROM leave_applications la JOIN leave_types lt ON lt.id = la.leave_type_id WHERE la.employee_id = ? ORDER BY la.date_from DESC', [$id]);
 $evals = rows('SELECT ev.*, c.name AS cycle_name, c.period_end FROM evaluations ev JOIN evaluation_cycles c ON c.id = ev.cycle_id WHERE ev.employee_id = ? ORDER BY c.period_end DESC', [$id]);
 $cases = rows('SELECT c.*, o.category FROM disciplinary_cases c JOIN conduct_offenses o ON o.id = c.offense_id WHERE c.employee_id = ? ORDER BY c.incident_date DESC', [$id]);
@@ -233,19 +239,22 @@ page_header('Employee 201 File', ['back' => url('employees'), 'actions' => $acti
 <div class="tab-panel" id="tab-docs">
   <div class="card">
     <h3>201 file documents</h3>
-    <p class="muted small">Pre-employment requirements, contracts, appraisal forms, government IDs, clearances and memos.</p>
-    <table class="table"><thead><tr><th>Type</th><th>Title</th><th>File</th><th>Uploaded</th><th class="actions"></th></tr></thead><tbody>
-    <?php if (!$docs) echo empty_row(5, 'No documents uploaded yet.'); foreach ($docs as $d): ?>
-      <tr><td><?= h(label($d['doc_type'])) ?></td><td><?= h($d['title']) ?></td><td><a href="<?= h(upload_url($d['file_path'])) ?>" target="_blank"><?= h($d['original_name']) ?></a></td>
-        <td class="small"><?= h(fmt_dt($d['uploaded_at'])) ?></td>
+    <p class="muted small">Pre-employment requirements, contracts, appraisal forms, government IDs, clearances, licenses and memos. Give the expiry date of IDs, clearances and licenses to follow them in Employee Documents.<?php if ($onbCount): ?> <a href="<?= h(url(can('onboarding.view') ? 'onboarding_view' : 'employee_view', ['id' => $id])) ?>">Onboarding checklist: <?= (int)$onbDone ?> of <?= (int)$onbCount ?> done</a>.<?php endif; ?></p>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th>Title</th><th>File</th><th>Expires</th><th>Uploaded</th><th class="actions"></th></tr></thead><tbody>
+    <?php if (!$docs) echo empty_row(6, 'No documents uploaded yet.'); foreach ($docs as $d): $dExp = $d['expires_on'] && $d['expires_on'] < today(); ?>
+      <tr><td><?= h(EMP_DOC_TYPES[$d['doc_type']] ?? label($d['doc_type'])) ?></td><td><?= h($d['title']) ?><?php if ($d['remarks']): ?><small class="d-block muted"><?= h($d['remarks']) ?></small><?php endif; ?></td><td><a href="<?= h(upload_url($d['file_path'])) ?>" target="_blank" rel="noopener"><?= h($d['original_name']) ?></a></td>
+        <td class="nowrap<?= $dExp ? ' text-bad' : '' ?>"><?= $d['expires_on'] ? h(fmt_date($d['expires_on'])) . ($dExp ? '<small class="d-block">expired</small>' : '') : '<span class="muted">None</span>' ?></td>
+        <td class="small"><?= h(fmt_dt($d['uploaded_at'])) ?><?= $d['source'] === 'recruitment' ? '<small class="d-block muted">from the application</small>' : ($d['source'] === 'employee' ? '<small class="d-block muted">by the employee</small>' : '') ?></td>
         <td class="actions"><?php if ($canEdit): ?><form method="post" class="inline" data-confirm="Delete this document?"><?= csrf_field() ?><input type="hidden" name="_action" value="delete_doc"><input type="hidden" name="doc_id" value="<?= (int)$d['id'] ?>"><button class="btn btn-sm btn-danger-outline">Delete</button></form><?php endif; ?></td></tr>
-    <?php endforeach; ?></tbody></table>
+    <?php endforeach; ?></tbody></table></div>
     <?php if ($canEdit): ?>
     <form method="post" enctype="multipart/form-data" style="margin-top:14px"><?= csrf_field() ?><input type="hidden" name="_action" value="upload_doc">
       <div class="form-grid">
-        <div class="field"><label>Document type</label><select name="doc_type"><?= options(['pre_employment' => 'Pre-employment requirement', 'contract' => 'Employment contract', 'appraisal' => 'Performance appraisal', 'government_id' => 'Government ID', 'clearance' => 'Clearance', 'memo' => 'Memo / notice', 'other' => 'Other'], 'pre_employment') ?></select></div>
-        <div class="field"><label>Title</label><input name="title" placeholder="e.g. NBI Clearance 2026"></div>
+        <div class="field"><label>Document type</label><select name="doc_type"><?= options(EMP_DOC_TYPES, 'pre_employment') ?></select></div>
+        <div class="field"><label>Title</label><input name="title" maxlength="150" placeholder="e.g. NBI Clearance 2026"></div>
+        <div class="field"><label>Expires on</label><input type="date" name="expires_on"></div>
         <div class="field"><label>File (PDF, image, Office)</label><input type="file" name="document" required></div>
+        <div class="field wide"><label>Remarks</label><input name="remarks" maxlength="255" placeholder="Optional"></div>
       </div>
       <div class="form-actions"><button class="btn btn-primary">Upload</button></div>
     </form>

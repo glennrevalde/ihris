@@ -37,7 +37,7 @@ If the database can't be reached or hasn't been imported yet, `index.php` shows 
 
 Copy the updated files over the old ones and open the site. `index.php` checks the `db_version`
 setting and applies every missing database change itself (new tables, new columns, new settings),
-so nothing has to be imported by hand. The current database version is **29**. Every company database
+so nothing has to be imported by hand. The current database version is **30**. Every company database
 (see section 12) upgrades itself the same way the first time it is opened.
 
 If you would rather run the SQL yourself (or the web user has no `ALTER`/`CREATE` rights), select
@@ -112,6 +112,7 @@ your HRIS database (for example `hris_web`) in phpMyAdmin and import, in order, 
 * `database/upgrade_to_v26_mysql55.sql` — longer company / branch codes (`branches.code` 40, `company_code`, `branch_code`, `init_code` 20; `log_staging.co_code`, `branch_code` 20).
 * `database/upgrade_to_v28_mysql55.sql` — Pass Slip Form (Forgot to Swipe / Log): the tables `pass_slips` (the slips filed by the employees) and `form_layouts` (the customizable layout of the printed form).
 * `database/upgrade_to_v29_mysql55.sql` — Undertime Form: the table `undertime_apps` (the undertime applications filed by the employees; approved ones tag the undertime as Approved).
+* `database/upgrade_to_v30_mysql55.sql` — Recruitment & Onboarding: the tables `job_vacancies`, `applicants`, `applicant_documents`, `job_applications`, `application_events`, `interviews`, `interview_panel`, `job_offers`, `onboarding_templates` (with the 18 standard tasks) and `onboarding_tasks`; `employee_documents.expires_on`, `remarks`, `source` and the document types `resume`, `certificate`, `onboarding`; the careers page settings.
 
 The scripts are written for MySQL 5.5 (no `ADD COLUMN IF NOT EXISTS`; a small stored procedure
 checks `information_schema` first), are safe to run more than once and never touch existing rows
@@ -181,6 +182,7 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | 4.3 Excel/CSV import | Attendance → Excel / CSV Import (.xlsx/.csv) with validation; unmatched or conflicting rows go to the Import Review Queue for HR. |
 | 4.4 Web/mobile check-in | My Workspace → Time Clock (GPS / Selfie) (GPS geofence per branch + live selfie). Out-of-fence or unverified punches go to Attendance → Web Check-in Verification. |
 | 4.5 Unified DTR & payroll push | Attendance → Cutoffs & Summaries (process, review exceptions, net out approved leaves, approve and lock, then send to payroll). |
+| Recruitment & onboarding | Recruitment & Onboarding → Recruitment Dashboard, Job Vacancies, Applicants, Applications Pipeline, Interview Schedule, Job Offers, Onboarding, Onboarding Checklist Templates; public careers page `index.php?p=careers`; My Workspace → My Interviews, My Onboarding & Documents; Personnel → Employee Documents; Reports → Recruitment Report. |
 | Built-in documentation | Main → User Manual (browse by section, search every article, a screenshot on every article), plus **Help** in the top bar of every screen. |
 
 ### Additions in version 3
@@ -207,6 +209,45 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | Duplicate logs | `# of minutes between LOGS w/ same TYPE as INVALID` again drops only a repeat of the same log type (or of two untyped punches), so a short 15-minute break is always kept. |
 | Multi-location hours listed by Co. / Branch | Payroll Batch Transaction and Attendance Batch Transaction Entry: choosing a company / branch lists its employees **and** everyone whose multi-location entry has hours there. Their row shows only the hours of that branch (*Part of a multi-location transaction*); saving it changes that location and the total becomes the sum of the locations again. All companies lists every transaction whole. |
 | Payroll Register and payslips by branch | Payroll Batch Register → Co. / Branch: the employees of the branch plus the multi-location employees who worked there, each with only the pay earned in that branch, its share of the employer contributions and the deductions when it is the deduction source (*Branch part*). The branch totals of all branches add up to the *All* register. **Branch payslip** opens the payslip on that branch's tab. Print Payslips with a company / branch prints the branch payslip of those employees; with All, one consolidated payslip each (or split). Print and CSV export follow the same filter. |
+
+### Additions in version 38: Recruitment & Onboarding (vacancies, careers page, applicants, interviews, offers, hiring, onboarding)
+
+Database version **30** (applied by itself on the next page load, or import `database/upgrade_to_v30_mysql55.sql`).
+The stylesheet loads as `app.css?v=46`, the script as `app.js?v=43`.
+
+**Setup**
+
+1. Copy the files over the old ones and open the site once (the database upgrades itself to version 30), or import
+   `database/upgrade_to_v30_mysql55.sql` into each company database. A new installation imports `database/ihris_mysql55.sql`
+   (clean) or `database/ihris_mysql55_demo.sql` (sample data, which now includes vacancies, applicants at every stage,
+   interviews, offers and a hired employee with onboarding).
+2. Make sure the web server can write to `uploads/` (resumes go to `uploads/recruitment/`, documents of hires to `uploads/documents/<employee id>/`).
+   The PHP `fileinfo` extension checks that each uploaded file is really a PDF, Word or image file.
+3. Recruitment & Onboarding → Recruitment Dashboard → **Careers page and notifications**: the page title, introduction,
+   data privacy consent, the e-mail notified of new applications and the acknowledgment e-mail to applicants.
+4. Roles and Permissions: the new module **Recruitment & Onboarding** is given to the HR role. Interviewers need no
+   recruitment access: My Workspace → My Interviews shows them only the interviews they sit in.
+5. Share the careers page link (`index.php?p=careers`; with several companies `index.php?p=careers&company=COMPANYCODE`,
+   the Recruitment Dashboard shows the right link).
+
+| Request | Where in the app |
+|---|---|
+| Job vacancy management (description, qualifications, department, position, employment type, slots, deadline; draft, open, closed, filled) | Recruitment & Onboarding → **Job Vacancies**. Open vacancies with a description appear on the careers page until the deadline; a vacancy turns Filled by itself once all its slots are hired. Each vacancy has a board of its applicants by stage. |
+| Applicant profiles, contact information, resumes, supporting documents and application history | Recruitment & Onboarding → **Applicants** (one profile per e-mail; walk-in, referral and job-board applicants are encoded by HR). The profile shows the documents, every application and the history of status changes. |
+| Public careers page | `index.php?p=careers`: search the openings, open one, apply with the profile, resume, up to 5 supporting documents, cover letter and data privacy consent. Acknowledgment e-mail to the applicant, notification to HR. Spam protection (hidden field, minimum fill time, limits per connection). |
+| Search and filter applicants by vacancy, qualifications and status | Applicants: find by name, e-mail, skills, school or course; filter by vacancy, stage, education, years of experience and source. CSV export. |
+| Recruitment stages Submitted, Screening, Shortlisted, Interview, Job Offer, Hired, Rejected | Recruitment & Onboarding → **Applications Pipeline** (stage bar, bulk move with optional e-mail) and the application page (steps, screening notes and rating, interviews, recommendation, offer, hire, reject, notes). Every change is kept in the history and the audit trail. |
+| Interview schedules, interviewer assignments, evaluations and hiring recommendations | Schedule on the application (date, mode, place, panel; e-mails to the panel and the applicant). **Interview Schedule** lists them by day; the interviewers rate (1-5), recommend and comment in **My Workspace → My Interviews**. The hiring recommendation is recorded on the application. |
+| Job offers (position, department, salary, employment type, start date), acceptance or rejection | Prepare, send and print the offer letter on the application; record Accepted / Declined / Withdrawn. Recruitment & Onboarding → **Job Offers** lists them (salary hidden from users with a salary restriction). |
+| Convert hired applicants into employee records with their information and documents | **Hire** on an application with an accepted offer: creates the employee (name, contact, birth date, sex, civil status, education, previous employer from the profile; position, department, company / branch, salary, employment type and date hired from the offer), copies the documents to the 201 file, creates the onboarding checklist and the self-service account. |
+| Onboarding checklists (requirements, contract, orientation, equipment, account setup) and outstanding requirements | Recruitment & Onboarding → **Onboarding** (progress of each new hire) and **Onboarding Checklist Templates** (18 standard tasks: SSS, PhilHealth, Pag-IBIG, TIN, NBI, medical, PSA, diploma, photos, contract, orientation, ID, uniform, biometrics, HRIS account, bank account). Done / Waive, upload, person in charge, due date, notes. |
+| Employee self-service | My Workspace → **My Onboarding & Documents**: the new hire uploads his requirements (HR checks and completes them) and sees the documents of his 201 file. |
+| Document tracking | Personnel → **Employee Documents**: every 201-file document with its expiry date (expired, expiring in 30 / 60 / 90 days), and the missing requirements of new hires; CSV export. The 201 file takes an expiry date and remarks per document. |
+| Recruitment dashboard, notifications and reports | **Recruitment Dashboard** (open vacancies and slots, pipeline, interviews, offers, hires, onboarding, manpower by department). The main Dashboard shows a Recruitment & onboarding card (applications to screen, interviews, offers waiting, overdue onboarding, interviews to evaluate, requirements to submit). Reports → **Recruitment Report** (by vacancy, stage and source; offers and acceptance rate; hires and days to hire; print and CSV). |
+
+New tables: `job_vacancies`, `applicants`, `applicant_documents`, `job_applications`, `application_events`, `interviews`,
+`interview_panel`, `job_offers`, `onboarding_templates`, `onboarding_tasks`. `employee_documents` gets `expires_on`, `remarks`,
+`source` and the types Resume, Certificate / license and Onboarding. Settings group `recruitment`.
 
 ### Additions in version 37: one, two or more companies / branches on the Employee Masterfile and the Masterfile Batch Edit
 
@@ -704,7 +745,7 @@ ihris/
 │   │                           (also the template every new company database is built from)
 │   ├── ihris_mysql55_demo.sql  Same, plus the sample company
 │   ├── ihris_master_mysql55.sql  Multi-company master database (only if the app cannot create it)
-│   └── upgrade_to_v2 … v10     Upgrade scripts (optional, the app upgrades itself)
+│   └── upgrade_to_v2 … v30     Upgrade scripts (optional, the app upgrades itself)
 ├── app/
 │   ├── bootstrap.php, db.php, helpers.php, auth.php, layout.php, crud.php, routes.php
 │   ├── tenancy.php        Multi-company: master database, company resolution, sign-in map
@@ -718,7 +759,8 @@ ihris/
 │   ├── setup_help.php     Page shown when the database is not ready
 │   └── engine/            Business logic: org, statutory, leave, attendance, discipline,
 │                          evaluation, ledger, payroll, retro, employee, imports,
-│                          closing (Period Closing), provision (creates company databases)
+│                          closing (Period Closing), provision (creates company databases),
+│                          recruitment (applications, hiring, onboarding)
 ├── tools/
 │   ├── zk_download.php    Scheduled download of the ZKTeco terminals (cron / Task Scheduler)
 │   └── zkteco/            Office PC agent and ZKTeco SDK setup (zkemkeeper.dll), see README.txt
@@ -730,11 +772,13 @@ ihris/
 │   ├── admin/             Users, settings, audit trail, budgets, email outbox
 │   ├── company/           Company Owner: Company Profile & Code, Join Requests
 │   ├── super/             Super Admin: dashboard, companies, create company, logs, accounts
+│   ├── rec/               Recruitment & Onboarding: vacancies, applicants, applications, interviews, offers, onboarding
+│   ├── careers.php        Public careers page and online application (v38)
 │   ├── register.php       Join a company with its Company Code
 │   ├── ess/               Employee self-service (clock, leaves, DTR, OT, payslips…)
 │   └── manual/            User Manual: index.php (browse + search), topic.php (article)
 ├── assets/css/app.css, assets/js/app.js
-└── uploads/               documents, photos, selfies, imports, cases (not web-accessible);
+└── uploads/               documents, photos, selfies, imports, cases, recruitment (not web-accessible);
                            Company 1 uses uploads/, company N uses uploads/company_N/
 ```
 

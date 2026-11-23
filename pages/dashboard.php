@@ -71,6 +71,52 @@ if ($nte['hr'] || $nte['team']):
 </div>
 <?php endif;
 
+// v38: Recruitment & Onboarding notifications: new applications to screen, interviews, offers waiting, onboarding overdue;
+// interviews the user sits in to evaluate; the user's own onboarding requirements still to submit
+$recNote = [];
+if (can('applications.view')) {
+    $rf = rec_dashboard_figures();
+    if ($rf['to_screen']) {
+        $recNote[] = ['<strong>' . $rf['to_screen'] . '</strong> new application(s) to screen', url('applications', ['stage' => 'submitted']), 'Screen'];
+    }
+    if ($rf['interviews_week']) {
+        $recNote[] = ['<strong>' . $rf['interviews_week'] . '</strong> interview(s) in the next 7 days', url('interviews'), 'Schedule'];
+    }
+    if ($rf['offers_out']) {
+        $recNote[] = ['<strong>' . $rf['offers_out'] . '</strong> job offer(s) waiting for an answer', url('job_offers', ['status' => 'sent']), 'Offers'];
+    }
+    if ($rf['onboarding_overdue'] && can('onboarding.view')) {
+        $recNote[] = ['<strong>' . $rf['onboarding_overdue'] . '</strong> onboarding task(s) overdue', url('onboarding'), 'Onboarding'];
+    }
+}
+if (can('my_interviews.view')) {
+    $toEval = (int)val("SELECT COUNT(*) FROM interview_panel p JOIN interviews i ON i.id = p.interview_id WHERE p.user_id = ? AND p.evaluated_at IS NULL
+                        AND i.status IN ('scheduled','completed') AND i.scheduled_at <= ?", [$u['id'], now()]);
+    $nextInt = (int)val("SELECT COUNT(*) FROM interview_panel p JOIN interviews i ON i.id = p.interview_id WHERE p.user_id = ? AND i.status = 'scheduled' AND i.scheduled_at > ?", [$u['id'], now()]);
+    if ($toEval) {
+        $recNote[] = ['<strong>' . $toEval . '</strong> interview(s) you sat in to evaluate', url('my_interviews'), 'Evaluate'];
+    }
+    if ($nextInt) {
+        $recNote[] = ['You are on the panel of <strong>' . $nextInt . '</strong> upcoming interview(s)', url('my_interviews'), 'My interviews'];
+    }
+}
+if ($me && can('my_onboarding.view')) {
+    $myOnb = (int)val("SELECT COUNT(*) FROM onboarding_tasks WHERE employee_id = ? AND status = 'pending' AND employee_can_upload = 1 AND document_id IS NULL", [$me]);
+    if ($myOnb) {
+        $recNote[] = ['<strong>' . $myOnb . '</strong> onboarding requirement(s) for you to submit', url('my_onboarding'), 'Submit'];
+    }
+}
+if ($recNote): ?>
+<div class="card todo-card">
+  <div class="card-head"><div><h2>Recruitment &amp; onboarding</h2></div><?php if (can('recruitment.view')): ?><a class="btn btn-sm" href="<?= url('recruitment') ?>">Recruitment dashboard</a><?php endif; ?></div>
+  <div class="rec-notes">
+  <?php foreach ($recNote as [$txt, $link, $btn]): ?>
+    <div class="rec-note-item"><span><?= $txt ?></span><a class="btn btn-sm" href="<?= h($link) ?>"><?= h($btn) ?></a></div>
+  <?php endforeach; ?>
+  </div>
+</div>
+<?php endif;
+
 if ($isStaff) {
     $cards = '';
     if ($c['emp']) {

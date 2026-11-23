@@ -86,11 +86,52 @@ function master_db(): ?PDO
             $pdo = db_pdo($name);
         }
         master_upgrade($pdo);
+        master_follow_config($pdo);
     } catch (Throwable $e) {
         $pdo = null;
         $GLOBALS['__master_error'] = $e->getMessage();
     }
     return $pdo;
+}
+
+/**
+ * Company 1 is the database named in config/config.php. The master database keeps that name from the day
+ * it was first registered, so after db_name was changed in the configuration (or the HRIS database was
+ * imported under another name) Company 1 would keep opening the old name and fail with "Unknown database".
+ * When the configured database holds an HRIS installation and no other company uses it, Company 1 follows it.
+ */
+function master_follow_config(PDO $m): void
+{
+    $cfgName = (string)cfg('db_name');
+    if ($cfgName === '' || !mc_valid_db_name($cfgName)) {
+        return;
+    }
+    $p = $m->query('SELECT id, db_name FROM companies WHERE is_primary = 1 ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    if (!$p || (string)$p['db_name'] === $cfgName) {
+        return;
+    }
+    $st = $m->prepare('SELECT COUNT(*) FROM companies WHERE db_name = ? AND id <> ?');
+    $st->execute([$cfgName, (int)$p['id']]);
+    if ((int)$st->fetchColumn()) {
+        return; // another company works in that database: never point Company 1 at its data
+    }
+    try {
+        db_pdo($cfgName)->query('SELECT 1 FROM users LIMIT 1');
+    } catch (Throwable $e) {
+        db_forget($cfgName);
+        return; // the configured database is not ready: the setup page explains what to do
+    }
+    $now = date('Y-m-d H:i:s');
+    $m->prepare('UPDATE companies SET db_name = ? WHERE id = ?')->execute([$cfgName, (int)$p['id']]);
+    $msg = 'Company 1 now uses the database named in config/config.php: ' . $cfgName . ' (was ' . $p['db_name'] . ').';
+    try {
+        $m->prepare("INSERT INTO company_provisioning_logs (company_id, step, status, message, created_at) VALUES (?, 'follow_config', 'ok', ?, ?)")
+          ->execute([(int)$p['id'], $msg, $now]);
+        $m->prepare("INSERT INTO master_audit_log (actor_type, actor_name, company_id, action, details, created_at) VALUES ('system', 'system', ?, 'company_db_changed', ?, ?)")
+          ->execute([(int)$p['id'], $msg, $now]);
+    } catch (Throwable $e) {
+        // the log is informative only
+    }
 }
 
 /** Why the master database is not available (shown to administrators only). */
@@ -548,6 +589,10 @@ function tenant_company(): ?array
         } elseif (in_array($_GET['p'] ?? '', ['leave_action', 'bio_push'], true) && ctype_digit((string)($_GET['co'] ?? ''))) {
             // the e-mail approval link and the office PC agent of the biometric terminals name their company
             $cid = (int)$_GET['co'];
+        } elseif (($_GET['p'] ?? '') === 'careers' && !empty($_GET['company']) && is_string($_GET['company'])) {
+            // v38: the public careers page of a company, named by its Company Code (index.php?p=careers&company=CODE)
+            $byCode = company_by_code((string)$_GET['company']);
+            $cid = $byCode ? (int)$byCode['id'] : null;
         }
     }
     $co = $cid ? company_by_id($cid) : null;

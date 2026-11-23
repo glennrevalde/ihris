@@ -16,7 +16,13 @@ if (!$root || !$path || !upload_path_allowed($rel) || strpos($path, $root . DIRE
     http_response_code(404);
     exit('File not found.');
 }
-if (!can_any(['employees.view', 'web_verify.view', 'cases.view', 'leave_applications.view', 'approvals.view', 'dtr.view'])) {
+// v38: documents of applicants: only the users of Applicants / Applications and the interviewers of the applicant
+if (strpos($rel, 'recruitment/') === 0 || preg_match('#^company_\d+/recruitment/#', $rel)) {
+    if (!function_exists('rec_file_allowed') || !rec_file_allowed($rel)) {
+        http_response_code(403);
+        exit('Access denied.');
+    }
+} elseif (!can_any(['employees.view', 'web_verify.view', 'cases.view', 'leave_applications.view', 'approvals.view', 'dtr.view'])) {
     $me = my_employee_id();
     $owns = $me && (
         val('SELECT COUNT(*) FROM employees WHERE id = ? AND photo_path = ?', [$me, $rel]) ||

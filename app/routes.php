@@ -50,6 +50,27 @@ return [
     'my_overtime'        => ['ess/overtime.php', 'my_overtime'],
     'my_pass_slips'      => ['ess/pass_slips.php', 'my_pass_slips'],       // v35
     'my_undertime'       => ['ess/undertime.php', 'my_undertime'],         // v36
+    'my_interviews'      => ['ess/interviews.php', 'my_interviews'],       // v38: the interviews the user evaluates
+    'my_onboarding'      => ['ess/onboarding.php', 'my_onboarding'],       // v38: onboarding checklist and 201 documents of the employee
+    // v38: Recruitment and Hiring
+    'careers'            => ['careers.php', 'public'],                     // public careers page and online application
+    'recruitment'        => ['rec/dashboard.php', 'recruitment'],
+    'job_vacancies'      => ['rec/vacancies.php', 'job_vacancies'],
+    'vacancy_edit'       => ['rec/vacancy_edit.php', 'job_vacancies'],
+    'vacancy_view'       => ['rec/vacancy_view.php', 'job_vacancies'],
+    'applicants'         => ['rec/applicants.php', 'applicants'],
+    'applicant_edit'     => ['rec/applicant_edit.php', 'applicants'],
+    'applicant_view'     => ['rec/applicant_view.php', 'applicants'],
+    'applications'       => ['rec/applications.php', 'applications'],
+    'application_view'   => ['rec/application_view.php', 'applications'],
+    'interviews'         => ['rec/interviews.php', 'applications'],
+    'job_offers'         => ['rec/offers.php', 'job_offers'],
+    'offer_print'        => ['rec/offer_print.php', 'job_offers'],
+    'onboarding'         => ['rec/onboarding.php', 'onboarding'],
+    'onboarding_view'    => ['rec/onboarding_view.php', 'onboarding'],
+    'onboarding_templates' => ['rec/onboarding_templates.php', 'onboarding_templates'],
+    'emp_documents'      => ['pis/documents.php', 'emp_documents'],       // v38: document tracking (expiring / missing)
+    'rpt_recruitment'    => ['reports/recruitment.php', 'rpt_recruitment'],
     'undertime_print'    => ['ams/undertime_print.php', 'auth'],           // v36: own, approver or Undertime Applications (checked on the page)
     'pass_slip_print'    => ['ams/pass_slip_print.php', 'auth'],           // v35: own, approver or Pass Slips (checked on the page)
     'my_payslips'        => ['ess/payslips.php', 'my_payslips'],

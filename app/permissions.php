@@ -30,11 +30,11 @@ const PERM_ACTIONS = [
 
 /** Module keys of the catalog (menu sections) and the legacy module keys of users.module_access they replace. */
 const PERM_MODULES = [
-    'ess' => 'My Workspace', 'approvals' => 'Approvals', 'pis' => 'Personnel (PIS)', 'ams' => 'Attendance (AMS)',
-    'pay' => 'Payroll System (PAY)', 'process' => 'Process & Registers', 'reports' => 'Reports',
+    'ess' => 'My Workspace', 'approvals' => 'Approvals', 'rec' => 'Recruitment & Onboarding', 'pis' => 'Personnel (PIS)',
+    'ams' => 'Attendance (AMS)', 'pay' => 'Payroll System (PAY)', 'process' => 'Process & Registers', 'reports' => 'Reports',
     'setup' => 'Company Parameters Setup', 'system' => 'System',
 ];
-const PERM_LEGACY_MODULE = ['ess' => 'common', 'approvals' => 'common', 'pis' => 'pis', 'ams' => 'ams', 'pay' => 'payroll', 'process' => 'payroll',
+const PERM_LEGACY_MODULE = ['ess' => 'common', 'approvals' => 'common', 'pis' => 'pis', 'rec' => 'pis', 'ams' => 'ams', 'pay' => 'payroll', 'process' => 'payroll',
     'reports' => 'reports', 'setup' => 'setup', 'system' => 'system'];
 
 /**
@@ -65,6 +65,9 @@ function perm_defs(): array
         'my_pass_slips' => ['a' => 'view create print', 'def' => '*', 'ops' => ['file' => 'create', 'cancel' => 'create', '' => 'create']],
         // v36: Undertime Application Form: the employee applies, the immediate superior approves
         'my_undertime' => ['a' => 'view create print', 'def' => '*', 'ops' => ['file' => 'create', 'cancel' => 'create', '' => 'create']],
+        // v38: interviews the user sits in (evaluation), onboarding checklist and 201 documents of the employee
+        'my_interviews' => ['a' => 'view edit', 'def' => '*', 'ops' => ['evaluate' => 'edit', '' => 'edit']],
+        'my_onboarding' => ['a' => 'view create', 'def' => '*', 'ops' => ['upload' => 'create', '' => 'create']],
         'my_payslips' => ['a' => 'view print', 'def' => '*'],
         'my_evaluations' => ['a' => 'view edit', 'def' => '*', 'ops' => ['' => 'edit']],
         'my_ledgers' => ['a' => 'view', 'def' => '*'],
@@ -77,6 +80,16 @@ function perm_defs(): array
         'loan_approvals' => ['a' => 'view approve reject', 'def' => 'hr supervisor payroll', 'ops' => ['approve' => 'approve', 'reject' => 'reject']],
         'evaluations' => ['a' => 'view edit approve', 'def' => 'hr supervisor:view,edit',
             'ops' => ['save' => 'edit', 'submit' => 'edit', 'peer' => 'edit', 'del_peer' => 'edit', 'finalize' => 'approve', 'refer' => 'approve', 'apply' => 'approve', 'reopen' => 'approve']],
+        // v38: Recruitment & Onboarding
+        'recruitment' => ['a' => 'view export configure', 'def' => 'hr', 'ops' => ['settings' => 'configure']],
+        'job_vacancies' => ['a' => 'view create edit delete export', 'def' => 'hr', 'ops' => ['status' => 'edit', 'delete' => 'delete']],
+        'applicants' => ['a' => 'view create edit delete export', 'def' => 'hr', 'ops' => ['upload' => 'edit', 'delete_doc' => 'edit', 'apply' => 'create', 'delete' => 'delete']],
+        'applications' => ['a' => 'view edit approve reject export print', 'def' => 'hr',
+            'ops' => ['stage' => 'edit', 'screen' => 'edit', 'recommend' => 'edit', 'interview' => 'edit', 'interview_status' => 'edit', 'panel_remove' => 'edit',
+                'offer' => 'edit', 'offer_status' => 'edit', 'upload' => 'edit', 'note' => 'edit', 'hire' => 'approve', 'reject' => 'reject']],
+        'job_offers' => ['a' => 'view print export', 'def' => 'hr'],
+        'onboarding' => ['a' => 'view create edit', 'def' => 'hr', 'ops' => ['task' => 'edit', 'upload' => 'edit', 'add' => 'create', 'generate' => 'create', 'assign' => 'edit', 'delete_task' => 'edit']],
+        'onboarding_templates' => ['a' => 'view create edit delete', 'def' => 'hr'],
         // Personnel (PIS)
         'employees' => ['a' => 'view create edit import export print', 'def' => 'hr payroll:view,export,print',
             'ops' => ['account' => 'edit', 'separate' => 'edit', 'reinstate' => 'edit', 'upload_doc' => 'edit', 'delete_doc' => 'edit', 'upload' => 'import', 'confirm' => 'import', 'discard' => 'import']],
@@ -177,6 +190,8 @@ function perm_defs(): array
         'rpt_att_logs' => ['a' => 'view print export', 'def' => 'hr payroll'],   // v27 Attendance Logs per Employee Listing
         'rpt_ut_approved' => ['a' => 'view print export', 'def' => 'hr payroll'],      // v36 Approved Undertime
         'rpt_ut_unauthorized' => ['a' => 'view print export', 'def' => 'hr payroll'],  // v36 Unauthorized Undertime
+        'rpt_recruitment' => ['a' => 'view print export', 'def' => 'hr'],   // v38 Recruitment Report
+        'emp_documents' => ['a' => 'view export', 'def' => 'hr'],          // v38 Employee Documents (tracking)
         'rpt_att_detail' => ['a' => 'view print export', 'def' => 'hr payroll'],   // v28 Attendance Summary per Employee Detailed Listing
         'rpt_earn_ded' => ['a' => 'view print export', 'def' => 'payroll'],
         'rpt_ytd' => ['a' => 'view', 'def' => 'payroll'],

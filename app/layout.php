@@ -80,6 +80,8 @@ function company_menu(): array
             ['My Overtime Requests', 'my_overtime'],
             ['Pass Slip (Forgot to Swipe/Log)', 'my_pass_slips'],
             ['Undertime Application Form', 'my_undertime'],
+            ['My Onboarding & Documents', 'my_onboarding'],
+            ['My Interviews', 'my_interviews'],
             ['My Payslips', 'my_payslips'],
             ['My Evaluations', 'my_evaluations'],
             ['My Loans & Ledgers', 'my_ledgers'],
@@ -94,6 +96,17 @@ function company_menu(): array
         ]],
 
         ['label' => 'Modules'],
+        // v38: Recruitment and Hiring, onboarding of the new hires (first of the modules, before Personnel)
+        ['section' => 'Recruitment & Onboarding', 'icon' => 'inbox', 'module' => 'rec', 'items' => [
+            ['Recruitment Dashboard', 'recruitment'],
+            ['Job Vacancies', 'job_vacancies'],
+            ['Applicants', 'applicants'],
+            ['Applications Pipeline', 'applications'],
+            ['Interview Schedule', 'interviews'],
+            ['Job Offers', 'job_offers'],
+            ['Onboarding', 'onboarding'],
+            ['Onboarding Checklist Templates', 'onboarding_templates'],
+        ]],
         ['section' => 'Personnel (PIS)', 'icon' => 'users', 'module' => 'pis', 'items' => [
             ['Employee Masterfile', 'employees'],
             ['Masterfile Batch Edit', 'employee_batch'],
@@ -111,6 +124,7 @@ function company_menu(): array
             ['Memoranda / Announcements', 'memos'],
             ['Memo Templates & Design', 'memo_templates'],
             ['Company Events', 'company_events'],
+            ['Employee Documents', 'emp_documents'],
         ]],
         // v18: the order of the Attendance (AMS) menu follows the user's numbering (setup, schedules, capture, processing, transactions, closing)
         ['section' => 'Attendance (AMS)', 'icon' => 'clock', 'module' => 'ams', 'items' => [
@@ -176,6 +190,7 @@ function company_menu(): array
             ['Payroll Register (summary)', 'rpt_register'],
             ['Attendance Summary Report', 'rpt_attendance'],
             ['Attendance Logs per Employee Listing', 'rpt_att_logs'],
+            ['Recruitment Report', 'rpt_recruitment'],
             ['Approved Undertime Report', 'rpt_ut_approved'],
             ['Unauthorized Undertime Report', 'rpt_ut_unauthorized'],
             ['Attendance Summary per Employee Detailed Listing', 'rpt_att_detail'],
@@ -324,7 +339,7 @@ function page_header(string $title, array $opt = []): void
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="<?= h($appName) ?>">
-<link rel="stylesheet" href="assets/css/app.css?v=45">
+<link rel="stylesheet" href="assets/css/app.css?v=46">
 </head>
 <body class="<?= $u ? 'has-sidebar' : 'guest' ?>" data-app-name="<?= h($appName) ?>">
 <?php if ($u): ?>
@@ -465,7 +480,7 @@ function print_header(string $title, bool $landscape = false, string $size = '')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($title) ?></title>
-<link rel="stylesheet" href="assets/css/app.css?v=45">
+<link rel="stylesheet" href="assets/css/app.css?v=46">
 <?php if ($landscape): ?><style>@page { size: <?= $size === 'legal' ? 'legal ' : '' ?>landscape; }</style><?php endif; ?>
 </head>
 <body class="print-body">
