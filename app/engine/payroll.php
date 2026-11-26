@@ -612,6 +612,30 @@ function payroll_build_item(array $run, array $pg, array $emp, array &$ctx): ?ar
                     $leaveVals[$k] = round($Tv($k . '_hrs') * $H, 2);
                 }
             }
+            // v39: a paid leave / unworked holiday of a multi-location transaction is paid at the company / branch where its
+            // hours were entered (the hours of that location), not all at the deduction source. Returns
+            // [branch id => [amount, hours]]; the last location takes the rounding difference.
+            $byLoc = function (float $total, string $field) use ($rowsB, $srcBranch): array {
+                $w = [];
+                foreach ($rowsB as $b => $rb) {
+                    if ((float)($rb[$field] ?? 0) > 0) {
+                        $w[(int)$b] = round((float)$rb[$field], 2);
+                    }
+                }
+                if (count($w) <= 1) {
+                    return [($w ? (int)array_key_first($w) : $srcBranch) => [$total, $w ? (float)reset($w) : null]];
+                }
+                $sum = array_sum($w);
+                $out = [];
+                $acc = 0.0;
+                $keys = array_keys($w);
+                foreach ($keys as $i => $b) {
+                    $amt = $i === count($keys) - 1 ? round($total - $acc, 2) : round($total * $w[$b] / $sum, 2);
+                    $acc += $amt;
+                    $out[$b] = [$amt, $w[$b]];
+                }
+                return $out;
+            };
             if (!$useDaily) {
                 // monthly-rated: the period salary, split into time worked (Basic) and paid leave (VL / SL / EL+OL)
                 $salary = round($rates['monthly'] / $ppm, 2);
@@ -643,8 +667,12 @@ function payroll_build_item(array $run, array $pg, array $emp, array &$ctx): ?ar
                     $earn('BASIC', count($keys) > 1 ? 'Basic pay — branch share' : 'Basic pay (' . label($freq) . ')', $amt, 'comp', (int)$b, null, null, null, 'basic');
                 }
                 foreach ($leaveVals as $k => $v) {
-                    $earn($leaveCols[$k][0], sprintf('%s — %s hrs', $leaveCols[$k][1], $hrsTxt($Tv($k . '_hrs'))), $v, 'comp', $srcBranch, $Tv($k . '_hrs'), null, null, $leaveCols[$k][2]);
-                    $branchAgg[$srcBranch]['basic_alloc'] += $v;
+                    foreach ($byLoc($v, $k . '_hrs') as $b => [$amt, $hrs]) {
+                        $hrs = $hrs ?? $Tv($k . '_hrs');
+                        $B((int)$b);
+                        $earn($leaveCols[$k][0], sprintf('%s — %s hrs', $leaveCols[$k][1], $hrsTxt($hrs)), $amt, 'comp', (int)$b, $hrs, null, null, $leaveCols[$k][2]);
+                        $branchAgg[$b]['basic_alloc'] += $amt;
+                    }
                 }
                 $cap = $salary;
             } else {
@@ -662,14 +690,22 @@ function payroll_build_item(array $run, array $pg, array $emp, array &$ctx): ?ar
                     $earn('BASIC', sprintf('Basic pay — %s hrs @ %s', $hrsTxt($hw), number_format($H, 2)), $amt, 'comp', (int)$b, $hw, null, null, 'basic');
                 }
                 foreach ($leaveVals as $k => $v) {
-                    $earn($leaveCols[$k][0], sprintf('%s — %s hrs', $leaveCols[$k][1], $hrsTxt($Tv($k . '_hrs'))), $v, 'comp', $srcBranch, $Tv($k . '_hrs'), null, null, $leaveCols[$k][2]);
-                    $branchAgg[$srcBranch]['basic_alloc'] += $v;
+                    foreach ($byLoc($v, $k . '_hrs') as $b => [$amt, $hrs]) {
+                        $hrs = $hrs ?? $Tv($k . '_hrs');
+                        $B((int)$b);
+                        $earn($leaveCols[$k][0], sprintf('%s — %s hrs', $leaveCols[$k][1], $hrsTxt($hrs)), $amt, 'comp', (int)$b, $hrs, null, null, $leaveCols[$k][2]);
+                        $branchAgg[$b]['basic_alloc'] += $amt;
+                    }
                     $item['basic_pay'] += $v;
                 }
                 if ($Tv('holiday_hrs') > 0 && ($emp['rate_type'] === 'monthly' || setting('holiday_pay_daily_rated', '1') === '1')) {
                     $item['holiday_pay'] = round($Tv('holiday_hrs') * $H, 2);
-                    $earn('HOL', sprintf('Holiday pay (unworked legal holidays) — %s hrs', $hrsTxt($Tv('holiday_hrs'))), $item['holiday_pay'], 'comp', $srcBranch, $Tv('holiday_hrs'), null, null, 'legal');
-                    $branchAgg[$srcBranch]['other_earnings'] += $item['holiday_pay'];
+                    foreach ($byLoc($item['holiday_pay'], 'holiday_hrs') as $b => [$amt, $hrs]) {
+                        $hrs = $hrs ?? $Tv('holiday_hrs');
+                        $B((int)$b);
+                        $earn('HOL', sprintf('Holiday pay (unworked legal holidays) — %s hrs', $hrsTxt($hrs)), $amt, 'comp', (int)$b, $hrs, null, null, 'legal');
+                        $branchAgg[$b]['other_earnings'] += $amt;
+                    }
                 }
                 $item['basic_pay'] = round($item['basic_pay'], 2);
                 $cap = $item['basic_pay'];

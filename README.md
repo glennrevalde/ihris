@@ -210,6 +210,14 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | Multi-location hours listed by Co. / Branch | Payroll Batch Transaction and Attendance Batch Transaction Entry: choosing a company / branch lists its employees **and** everyone whose multi-location entry has hours there. Their row shows only the hours of that branch (*Part of a multi-location transaction*); saving it changes that location and the total becomes the sum of the locations again. All companies lists every transaction whole. |
 | Payroll Register and payslips by branch | Payroll Batch Register → Co. / Branch: the employees of the branch plus the multi-location employees who worked there, each with only the pay earned in that branch, its share of the employer contributions and the deductions when it is the deduction source (*Branch part*). The branch totals of all branches add up to the *All* register. **Branch payslip** opens the payslip on that branch's tab. Print Payslips with a company / branch prints the branch payslip of those employees; with All, one consolidated payslip each (or split). Print and CSV export follow the same filter. |
 
+### Fix after version 38: paid leave of a multi-location transaction
+
+No database change. In Payroll › Multi-Location Entry, the paid leave hours (VL, SL, EL, OL, P/M) and the unworked holiday hours
+are now paid at the company / branch where they are entered, like the hours work. Example: 8 hrs VL at NBJ Canduman and 8 hrs VL at
+NBJ Basak Mandaue, at 72.75 an hour, pay VL 582.00 on each branch line of the register and on each branch payslip (before, 1,164.00
+went to the deduction source). The consolidated payslip, the gross, the deductions and the net pay are unchanged. Recompute the
+payroll runs that are not finalized yet to apply it (finalized runs keep their figures).
+
 ### Additions in version 38: Recruitment & Onboarding (vacancies, careers page, applicants, interviews, offers, hiring, onboarding)
 
 Database version **30** (applied by itself on the next page load, or import `database/upgrade_to_v30_mysql55.sql`).

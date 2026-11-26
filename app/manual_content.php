@@ -2827,6 +2827,7 @@ return [
 ],
 'rules' => [
     'Only hour fields can be split. The amounts under Others go with the deduction source.',
+    'Paid leave hours (VL, SL, EL, OL, P/M) and unworked holiday hours are paid at the location where they are entered: 8 hrs VL at each of two locations pays one day of VL on each branch payslip, not both at the deduction source. Recompute a run that is not yet finalized to apply it.',
     'Saving replaces the location rows and overwrites the transaction totals with their sum, and marks the transaction manual.',
     'The deduction source can be set only once the employee has a transaction for the period, and it survives a re-summary of the period.',
     'The result is one payslip per location plus the consolidated payslip, and a line per location in the cost allocation. The payslip of the deduction source shows the deductions and its net pay; the other location payslips are paid in full.',
