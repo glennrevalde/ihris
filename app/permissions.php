@@ -965,18 +965,62 @@ function perm_ui_filter(string $html): string
         $current = preg_replace('/[^a-z0-9_]/', '', (string)($_GET['p'] ?? 'dashboard'));
         // never touch scripts
         $parts = preg_split('/(<script\b.*?<\/script>)/is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return $html;
+        }
         foreach ($parts as $i => $part) {
             if ($i % 2 === 1) {
                 continue;
             }
-            $part = preg_replace_callback('/<form\b[^>]*>.*?<\/form>/is', fn($m) => perm_ui_form($m[0], $current), $part);
-            $part = preg_replace_callback('/<a\b([^>]*)>(.*?)<\/a>/is', fn($m) => perm_ui_link($m), $part);
+            // v39: the forms and links are found with a plain scan, not a regular expression over the whole page: on a
+            // very large page (Attendance Batch Transaction Entry with hundreds of employees) the expression ran out of
+            // its backtracking limit and the page came out blank for every user but the administrators
+            $part = perm_ui_scan($part, 'form', fn(string $el) => perm_ui_form($el, $current));
+            $part = perm_ui_scan($part, 'a', function (string $el) {
+                return preg_match('/^<a\b([^>]*)>(.*)<\/a>$/is', $el, $m) ? perm_ui_link($m) : $el;
+            });
             $parts[$i] = $part;
         }
         return implode('', $parts);
     } catch (Throwable $e) {
         return $html;
     }
+}
+
+/**
+ * Replace every <tag ...>...</tag> element of $html by $fn(element), scanning with strpos (no backtracking, so any
+ * page size works). An element without its closing tag is left as it is. When $fn fails, the element is kept.
+ */
+function perm_ui_scan(string $html, string $tag, callable $fn): string
+{
+    $out = '';
+    $pos = 0;
+    $len = strlen($html);
+    $open = '<' . $tag;
+    $close = '</' . $tag . '>';
+    while ($pos < $len && ($start = stripos($html, $open, $pos)) !== false) {
+        $next = $html[$start + strlen($open)] ?? '';
+        if ($next !== '>' && !ctype_space($next)) {
+            // another tag that starts with the same letters (<abbr>, <area>, <address> ...)
+            $out .= substr($html, $pos, $start + strlen($open) - $pos);
+            $pos = $start + strlen($open);
+            continue;
+        }
+        $end = stripos($html, $close, $start);
+        if ($end === false) {
+            break;
+        }
+        $end += strlen($close);
+        $el = substr($html, $start, $end - $start);
+        try {
+            $new = $fn($el);
+        } catch (Throwable $e) {
+            $new = $el;
+        }
+        $out .= substr($html, $pos, $start - $pos) . (is_string($new) ? $new : $el);
+        $pos = $end;
+    }
+    return $out . substr($html, $pos);
 }
 
 /** Route and GET parameters of an application URL ('' when the URL is not a page of the application). */
@@ -1045,6 +1089,7 @@ function perm_ui_form(string $form, string $current): string
     }
     $allowedAny = false;
     $submits = 0;
+    $orig = $form;
     $form = preg_replace_callback('/<button\b([^>]*)>.*?<\/button>|<input\b([^>]*type\s*=\s*"submit"[^>]*)>/is',
         function ($b) use ($fields, $route, $get, &$allowedAny, &$submits) {
             $attrs = $b[1] !== '' ? $b[1] : ($b[2] ?? '');
@@ -1064,6 +1109,10 @@ function perm_ui_form(string $form, string $current): string
             }
             return '';
         }, $form);
+    if ($form === null) {
+        // the expression could not run on this form (v39): keep it as it is; the server still checks every action
+        return $orig;
+    }
     if ($submits === 0) {
         // submitted by script (auto-submit selects): judge the form itself
         return perm_route_allowed($route, $get, $fields) ? $form : (stripos($form, '<table') !== false ? $form : '');

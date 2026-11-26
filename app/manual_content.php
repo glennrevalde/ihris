@@ -2312,34 +2312,6 @@ return [
 ],
 
 [
-'slug' => 'att_process',
-'section' => 'ams',
-'title' => 'Process Attendance',
-'summary' => 'Process the logs of the biometric devices and the other time sources into the attendance transactions of a period, for one employee, several or all, optionally replacing manual entries.',
-'route' => 'att_process',
-'roles' => ['hr', 'payroll'],
-'menu' => 'Attendance (AMS) > Process Attendance',
-'keywords' => 'process attendance biometric logs replace manual entry processed attendance one many all employees summarize period transactions',
-'purpose' => 'Builds the attendance transactions of a payroll period from the processed attendance: the daily time records are rebuilt from the logs first, then totalled per employee. The Replace Manual Entry option decides what happens to transactions that were typed by hand.',
-'steps' => [
-    'Choose the pay code and the period. Only periods still open (or already processed once) are offered.',
-    'Narrow the list with the company code, department, employee group and employee type, and press Apply.',
-    'Choose the employees: All employees of the selection, or Only the employees ticked for one or several people. Find employee filters the list; each row shows the logs found in the period and whether a transaction exists and where it came from.',
-    'Tick Replace Manual Entry when the processed biometric attendance must replace the transactions encoded manually. Leave it unticked to keep the manual entries.',
-    'Press Process. The result says how many employees were processed, how many manual entries were replaced or kept and how many exceptions are still open.',
-],
-'rules' => [
-    'A transaction already closed for payroll is never changed.',
-    'An approved or locked period cannot be processed. Reopen it first.',
-    'Unticked, a manually encoded transaction is kept as typed; ticked, it is replaced by the processed attendance and is marked as coming from attendance.',
-    'Every processing is recorded in the audit trail with the period, the employees and the option chosen.',
-    'A period where some companies / branches are already closed can still be processed: the closed transactions are not touched, the open employees are processed.',
-    'Company Code takes one, two or more companies / branches: open it, tick the companies (Find narrows a long list) and press Done, then Apply. Nothing ticked = all companies. The companies chosen are shown in the Process panel and recorded in the audit trail.',
-],
-'related' => ['att_generate', 'att_entry', 'cutoff_view', 'att_exceptions'],
-],
-
-[
 'slug' => 'att_entry',
 'section' => 'ams',
 'title' => 'Attendance Entry',
@@ -2384,6 +2356,34 @@ return [
     'Point at the shift code (SHF column, or the shift beside the name) to see the complete shift: every log of the day in order (2 logs, 4 logs with the break, 6 logs with two breaks, and the Overtime in / Overtime out of a pre-arranged overtime, up to 8 logs), the working hours and the day-off. On a phone, tap the code; tap again or elsewhere to close.',
 ],
 'related' => ['dtr_edit', 'att_logs', 'schedules', 'att_generate'],
+],
+
+[
+'slug' => 'att_process',
+'section' => 'ams',
+'title' => 'Process Attendance',
+'summary' => 'Process the logs of the biometric devices and the other time sources into the attendance transactions of a period, for one employee, several or all, optionally replacing manual entries.',
+'route' => 'att_process',
+'roles' => ['hr', 'payroll'],
+'menu' => 'Attendance (AMS) > Process Attendance',
+'keywords' => 'process attendance biometric logs replace manual entry processed attendance one many all employees summarize period transactions',
+'purpose' => 'Builds the attendance transactions of a payroll period from the processed attendance: the daily time records are rebuilt from the logs first, then totalled per employee. The Replace Manual Entry option decides what happens to transactions that were typed by hand.',
+'steps' => [
+    'Choose the pay code and the period. Only periods still open (or already processed once) are offered.',
+    'Narrow the list with the company code, department, employee group and employee type, and press Apply.',
+    'Choose the employees: All employees of the selection, or Only the employees ticked for one or several people. Find employee filters the list; each row shows the logs found in the period and whether a transaction exists and where it came from.',
+    'Tick Replace Manual Entry when the processed biometric attendance must replace the transactions encoded manually. Leave it unticked to keep the manual entries.',
+    'Press Process. The result says how many employees were processed, how many manual entries were replaced or kept and how many exceptions are still open.',
+],
+'rules' => [
+    'A transaction already closed for payroll is never changed.',
+    'An approved or locked period cannot be processed. Reopen it first.',
+    'Unticked, a manually encoded transaction is kept as typed; ticked, it is replaced by the processed attendance and is marked as coming from attendance.',
+    'Every processing is recorded in the audit trail with the period, the employees and the option chosen.',
+    'A period where some companies / branches are already closed can still be processed: the closed transactions are not touched, the open employees are processed.',
+    'Company Code takes one, two or more companies / branches: open it, tick the companies (Find narrows a long list) and press Done, then Apply. Nothing ticked = all companies. The companies chosen are shown in the Process panel and recorded in the audit trail.',
+],
+'related' => ['att_generate', 'att_entry', 'cutoff_view', 'att_exceptions'],
 ],
 
 [

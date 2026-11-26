@@ -210,6 +210,19 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | Multi-location hours listed by Co. / Branch | Payroll Batch Transaction and Attendance Batch Transaction Entry: choosing a company / branch lists its employees **and** everyone whose multi-location entry has hours there. Their row shows only the hours of that branch (*Part of a multi-location transaction*); saving it changes that location and the total becomes the sum of the locations again. All companies lists every transaction whole. |
 | Payroll Register and payslips by branch | Payroll Batch Register → Co. / Branch: the employees of the branch plus the multi-location employees who worked there, each with only the pay earned in that branch, its share of the employer contributions and the deductions when it is the deduction source (*Branch part*). The branch totals of all branches add up to the *All* register. **Branch payslip** opens the payslip on that branch's tab. Print Payslips with a company / branch prints the branch payslip of those employees; with All, one consolidated payslip each (or split). Print and CSV export follow the same filter. |
 
+### Fix after version 38 (2): blank Attendance Batch Transaction Entry for roles other than the administrator; menu order
+
+No database change.
+
+* **Blank page:** a user whose role is not an administrator role (for example *Timekeeping and Payroll Master* with the right
+  *Attendance Batch Transaction Entry*) got a white page on Attendance (AMS) › Attendance Batch Transaction Entry when the period
+  has many employees. For those users every page goes through a filter that hides the buttons and links they may not use; on a
+  very large page (hundreds of employees, several MB of HTML) the regular expression of that filter ran out of PCRE's
+  backtracking limit and returned nothing. The filter now finds the forms and links with a plain scan that works for any page
+  size (`app/permissions.php`), and keeps a form as it is if a check cannot run (the server still checks every action). The
+  same applies to the other large grids (Payroll Batch Transaction Entry and the like). No `php.ini` change is needed.
+* **Menu:** Attendance (AMS) now lists **Attendance Entry (logs)** first, then **Process Attendance**.
+
 ### Fix after version 38: paid leave of a multi-location transaction
 
 No database change. In Payroll › Multi-Location Entry, the paid leave hours (VL, SL, EL, OL, P/M) and the unworked holiday hours
