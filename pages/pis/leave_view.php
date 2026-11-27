@@ -19,11 +19,18 @@ foreach ($steps as $s) {
         $pending = $s;
     }
 }
+// v40: the highest approver with "Allow bypass of approval" decides while the lower levels are still open
+$decide = $pending && leave_can_act($pending) ? $pending : null;
+foreach ($steps as $s) {
+    if ($s['status'] === 'waiting' && !empty($s['can_bypass']) && leave_can_act($s)) {
+        $decide = $s;
+    }
+}
 
 if (is_post()) {
     $act = post('_action');
-    if ($act === 'decide' && $pending && leave_can_act($pending)) {
-        $res = leave_act((int)$pending['id'], (string)post('decision'), post('remarks'), 'system');
+    if ($act === 'decide' && $decide) {
+        $res = leave_act((int)$decide['id'], (string)post('decision'), post('remarks'), 'system');
         flash($res['ok'] ? 'success' : 'error', $res['message']);
     } elseif ($act === 'resend' && $pending && $hrAct) {
         $ok = leave_send_step_email((int)$pending['id']);
@@ -53,8 +60,10 @@ page_header('Leave ' . $app['app_no'], ['back' => $hrLeave ? url('leave_applicat
         <?php if ($app['decided_at']): ?><dt>Decided</dt><dd><?= h(fmt_dt($app['decided_at'])) ?><?= $app['decision_reason'] ? ' — ' . h($app['decision_reason']) : '' ?></dd><?php endif; ?>
       </dl>
     </div>
-    <?php if ($pending && leave_can_act($pending)): ?>
-    <div class="card"><h3>Your decision (step <?= (int)$pending['step_no'] ?> — <?= h(label($pending['approver_role'])) ?>)</h3>
+    <?php if ($decide): ?>
+    <div class="card"><h3>Your decision (step <?= (int)$decide['step_no'] ?>: <?= h(leave_step_label($decide)) ?>)</h3>
+      <?php if ($decide['status'] === 'waiting'): ?><p class="small muted">You are the highest approver and may approve at once: the lower levels still open are then bypassed.</p><?php endif; ?>
+      <?php if ($decide['approver_user_id'] && (int)$decide['approver_user_id'] !== (int)$u['id']): ?><p class="small muted">You act on behalf of <?= h($decide['approver_name']) ?>.</p><?php endif; ?>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="_action" value="decide">
         <div class="form-grid">
           <div class="field"><label>Decision</label><select name="decision"><?= options(['approve' => 'Approve', 'return' => 'Return for revision', 'disallow' => 'Disallow'], 'approve') ?></select></div>
@@ -76,7 +85,7 @@ page_header('Leave ' . $app['app_no'], ['back' => $hrLeave ? url('leave_applicat
       <ul class="timeline">
         <li><strong>Filed</strong><div class="when"><?= h(fmt_dt($app['filed_at'])) ?></div></li>
         <?php foreach ($steps as $s): ?>
-          <li><strong>Step <?= (int)$s['step_no'] ?>: <?= h(label($s['approver_role'])) ?></strong> <?= badge($s['status']) ?>
+          <li><strong>Step <?= (int)$s['step_no'] ?>: <?= h(leave_step_label($s)) ?></strong> <?= $s['status'] === 'bypassed' ? badge('skipped', 'Bypassed') : badge($s['status']) ?><?= !empty($s['can_bypass']) && $s['status'] === 'waiting' ? ' <small class="muted">may approve at once</small>' : '' ?>
             <div><?= h($s['approver_name']) ?> <span class="muted small"><?= h($s['approver_email']) ?></span></div>
             <?php if ($s['emailed_at']): ?><div class="when">Emailed <?= h(fmt_dt($s['emailed_at'])) ?></div><?php endif; ?>
             <?php if ($s['acted_at']): ?><div class="when">Acted <?= h(fmt_dt($s['acted_at'])) ?> via <?= h($s['acted_via']) ?></div><?php endif; ?>

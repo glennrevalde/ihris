@@ -11,12 +11,17 @@ if (is_post()) {
         $id = insert('overtime_requests', ['employee_id' => $me, 'ot_date' => post('ot_date'), 'hours' => $hrs, 'reason' => post('reason')]);
         audit('ams', 'ot_request', 'overtime_requests', $id);
         $e = row('SELECT * FROM employees WHERE id = ?', [$me]);
-        if ($e['supervisor_id'] && ($mail = employee_email((int)$e['supervisor_id']))) {
-            send_mail($mail, null, 'Overtime request: ' . full_name($e, false) . ' — ' . fmt_date(post('ot_date')),
-                email_template('Overtime request for approval', '<p>' . h(full_name($e, false)) . ' requests authorization for <strong>' . h($hrs) . ' hour(s)</strong> of overtime on <strong>' . h(fmt_date(post('ot_date'))) . '</strong>.</p><p>Reason: ' . h(post('reason')) . '</p>'
-                    . email_button(abs_url('approvals'), 'Review in ' . app_name())), 'overtime_request', $id);
+        $detail = '<p>' . h(full_name($e, false)) . ' requests authorization for <strong>' . h($hrs) . ' hour(s)</strong> of overtime on <strong>' . h(fmt_date(post('ot_date'))) . '</strong>.</p><p>Reason: ' . h(post('reason')) . '</p>';
+        if (appr_start('ot', $id, $me)) {
+            // v40: the approvers of the employee, level by level
+            flash('success', 'Overtime request submitted. ' . appr_notify('ot', $id, $detail));
+        } else {
+            if ($e['supervisor_id'] && ($mail = employee_email((int)$e['supervisor_id']))) {
+                send_mail($mail, null, 'Overtime request: ' . full_name($e, false) . ' — ' . fmt_date(post('ot_date')),
+                    email_template('Overtime request for approval', $detail . email_button(abs_url('approvals'), 'Review in ' . app_name())), 'overtime_request', $id);
+            }
+            flash('success', 'Overtime request submitted to your supervisor.');
         }
-        flash('success', 'Overtime request submitted to your supervisor.');
     }
     redirect('my_overtime');
 }
@@ -25,7 +30,7 @@ page_header('My Overtime Requests', ['subtitle' => 'Overtime is paid only up to 
 ?>
 <div class="grid grid-2-1">
   <div class="card"><h2>History</h2><table class="table compact"><thead><tr><th>Date</th><th class="num">Hours</th><th class="num">Logged</th><th>Reason</th><th>Status</th></tr></thead><tbody>
-  <?php if (!$list) echo empty_row(5); foreach ($list as $o): ?><tr><td><?= h(fmt_date($o['ot_date'], 'D M d, Y')) ?></td><td class="num"><?= h($o['hours']) ?></td><td class="num"><?= $o['logged'] !== null ? hours($o['logged']) : '—' ?></td><td class="small"><?= h($o['reason']) ?></td><td><?= badge($o['status']) ?></td></tr><?php endforeach; ?>
+  <?php if (!$list) echo empty_row(5); foreach ($list as $o): ?><tr><td><?= h(fmt_date($o['ot_date'], 'D M d, Y')) ?></td><td class="num"><?= h($o['hours']) ?></td><td class="num"><?= $o['logged'] !== null ? hours($o['logged']) : '—' ?></td><td class="small"><?= h($o['reason']) ?></td><td><?= badge($o['status']) ?><?= appr_progress_html('ot', $o, true) ?></td></tr><?php endforeach; ?>
   </tbody></table></div>
   <div class="card"><h2>Request overtime</h2>
     <form method="post"><?= csrf_field() ?>

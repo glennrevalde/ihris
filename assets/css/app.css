@@ -2927,3 +2927,83 @@ body.guest .guest-wrap:has(.careers) { display: block; padding: 0; }
   .rec-more, .rec-upload, .rec-move, .onb-actions, .onb-up, .doc-exp { display: none !important; }
   .rpt-two { grid-template-columns: 1fr 1fr; }
 }
+
+/* ================================================================ v39: Time Clock opened inside Messenger / Facebook */
+.inapp-box[hidden] { display: none; }
+.inapp-box { border-color: var(--amber-bd); background: linear-gradient(180deg, var(--amber-bg), var(--surface) 75%); box-shadow: var(--shadow-md); }
+.inapp-head { display: flex; gap: 14px; align-items: flex-start; }
+.inapp-head h2 { margin: 2px 0 4px; font-size: 1.05rem; }
+.inapp-head p { margin: 0; }
+.inapp-icon { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--amber);
+  border: 1px solid var(--amber-bd); box-shadow: 0 2px 6px rgba(181, 71, 8, .12); }
+.inapp-icon svg { width: 22px; height: 22px; }
+.inapp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
+.inapp-copied { margin: 8px 0 0; color: var(--green); }
+.inapp-help { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--amber-bd); }
+.inapp-help summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.inapp-help ol { margin: 10px 0 6px; padding-left: 20px; line-height: 1.7; }
+.geo-box.is-bad { border-color: var(--red-bd); background: var(--red-bg); color: var(--red); }
+@media (max-width: 640px) {
+  .inapp-actions .btn { flex: 1 1 100%; justify-content: center; }
+  .inapp-head { gap: 12px; }
+  .inapp-icon { flex-basis: 36px; width: 36px; height: 36px; }
+}
+
+/* ================================================================ v40: ladderized approval */
+.appr-box { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); padding: 16px 18px; margin-bottom: 18px; }
+.appr-top { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+.appr-top .field { margin: 0; }
+.appr-top input[type=number] { max-width: 120px; }
+.appr-bypass { display: flex; gap: 10px; align-items: flex-start; margin: 22px 0 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.appr-bypass input { margin-top: 3px; }
+.appr-bypass.is-off { opacity: .55; cursor: not-allowed; }
+.appr-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.appr-head strong { color: var(--ink); }
+.appr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: none; }
+.appr-row { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: end; padding: 12px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-xs); }
+.appr-row[hidden] { display: none; }
+.appr-row .field { margin: 0; }
+.appr-no { align-self: center; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-weight: 700; font-size: 13px;
+  box-shadow: 0 2px 6px rgba(17, 27, 69, .25); }
+.appr-row + .appr-row::before { content: ""; position: absolute; left: 29px; top: -11px; height: 10px; border-left: 2px solid var(--border-strong); }
+.appr-high { color: var(--primary); font-weight: 600; }
+/* progress of a request: one line per level */
+.appr-trail { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.appr-trail li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.appr-lv { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-3); color: var(--muted); border: 1px solid var(--border); }
+.appr-who { min-width: 0; }
+.appr-who strong { font-weight: 600; color: var(--text); }
+.appr-who small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.appr-st { text-align: right; color: var(--muted); font-weight: 550; white-space: nowrap; }
+.appr-st small { display: block; font-weight: 400; font-size: 11px; color: var(--faint); }
+.appr-trail li.is-ok .appr-lv { background: var(--green); border-color: var(--green); color: #fff; }
+.appr-trail li.is-ok .appr-st { color: var(--green); }
+.appr-trail li.is-bad .appr-lv { background: var(--red); border-color: var(--red); color: #fff; }
+.appr-trail li.is-bad .appr-st { color: var(--red); }
+.appr-trail li.is-warn .appr-st { color: var(--amber); }
+.appr-trail li.is-now .appr-lv { background: var(--surface); border: 2px solid var(--primary); color: var(--primary); }
+.appr-trail li.is-now .appr-st { color: var(--primary); }
+.appr-trail.compact { max-width: 340px; }
+.appr-trail.compact .appr-who small { display: none; }
+.appr-note strong { color: var(--text); }
+.appr-you { color: var(--primary); font-weight: 600; white-space: nowrap; }
+.appr-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.appr-mini li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.appr-mini li > span { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; background: var(--ink); color: #fff; }
+.appr-mini small { color: var(--muted); }
+.appr-flag { display: inline-block; margin-top: 4px; color: var(--amber); font-weight: 600; }
+.appr-batch .appr-box { margin-bottom: 4px; }
+@media (max-width: 760px) {
+  .appr-top { grid-template-columns: 1fr; }
+  .appr-bypass { margin-top: 0; }
+  .appr-row { grid-template-columns: 32px minmax(0, 1fr); }
+  .appr-row .field:last-child { grid-column: 2; }
+  .appr-trail li { grid-template-columns: 22px minmax(0, 1fr); }
+  .appr-st { grid-column: 2; text-align: left; }
+  .appr-trail.compact { max-width: none; }
+}
+.check-col { width: 40px; }
+.appr-batch-form .table { min-width: 720px; }
+.appr-batch-form .appr-mini li { flex-wrap: nowrap; }
+.appr-batch-form .appr-mini small { white-space: nowrap; }

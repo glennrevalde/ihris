@@ -27,7 +27,8 @@ const PASS_SLIP_INFO_SOURCES = [
     'status' => 'Status', 'blank' => 'Blank line (filled by hand)',
 ];
 const PASS_SLIP_SIGN_SOURCES = ['blank' => 'Blank (signed by hand)', 'employee' => 'Employee', 'approver' => 'Approver of the slip',
-    'supervisor' => 'Immediate superior', 'text' => 'Fixed name (type below)'];
+    'supervisor' => 'Immediate superior', 'level1' => 'Approver, level 1', 'level2' => 'Approver, level 2', 'level3' => 'Approver, level 3',
+    'level4' => 'Approver, level 4', 'level5' => 'Approver, level 5', 'text' => 'Fixed name (type below)'];
 
 /* ============================================================================ layout */
 
@@ -374,6 +375,10 @@ function pass_slip_can_act(array $slip): bool
     if ($slip['status'] !== 'pending') {
         return false;
     }
+    if ((int)($slip['approval_levels'] ?? 0) > 0) {
+        // v40: an employee with approvers: his approver of the pending level (or the highest, with bypass), or HR on his behalf
+        return appr_actor_step('pass', $slip) !== null;
+    }
     if (is_super_user()) {
         return true;
     }
@@ -454,7 +459,14 @@ function pass_slip_decide(int $id, string $decision, ?string $remarks = null): a
     if (!$s || $s['status'] !== 'pending') {
         return [false, 'The pass slip is no longer pending.'];
     }
-    if (!pass_slip_can_act($s)) {
+    if ((int)($s['approval_levels'] ?? 0) > 0) {
+        // v40: ladderized approval: the level is recorded; the slip is decided at the highest level (or by a rejection)
+        [$ok, $msg, $final] = appr_act('pass', $id, $decision, $remarks);
+        if (!$ok || $final === null) {
+            return [$ok, $msg];
+        }
+        $decision = $final === 'approved' ? 'approve' : 'reject';
+    } elseif (!pass_slip_can_act($s)) {
         return [false, 'You cannot act on pass slip ' . $s['slip_no'] . '.'];
     }
     $approve = $decision === 'approve';
@@ -515,6 +527,10 @@ function pass_slip_recipients(array $s, string $perm = 'pass_slips.approve'): ar
  */
 function pass_slip_notify_filed(array $s): string
 {
+    if ((int)($s['approval_levels'] ?? 0) > 0) {
+        // v40: the approver of level 1 (and the highest level, with bypass)
+        return appr_notify('pass', (int)$s['id'], pass_slip_entries_html($s) . '<p>Reason: ' . h($s['reason']) . '</p>');
+    }
     $to = pass_slip_recipients($s);
     if (!$to) {
         return 'No email was sent: neither your immediate superior, your department head nor HR has an email address in the system. Please inform your superior.';
@@ -645,6 +661,20 @@ function pass_slip_sign_name(array $sg, ?array $s): string
             }
             return '';
         case 'text': return $sg['text'];
+    }
+    if (preg_match('/^level([1-9])$/', (string)$sg['name'], $m)) {
+        // v40: the approver of a level of the ladder (once he approved), else the approver named on the employee
+        $type = isset($s['ut_no']) ? 'ut' : 'pass';
+        if ((int)($s['approval_levels'] ?? 0) > 0 && !empty($s['id'])) {
+            foreach (appr_steps($type, (int)$s['id']) as $st) {
+                if ((int)$st['level'] === (int)$m[1]) {
+                    return $st['status'] === 'approved' ? (string)$st['approver_name'] : '';
+                }
+            }
+            return '';
+        }
+        $l = !empty($s['employee_id']) ? appr_ladder((int)$s['employee_id']) : [];
+        return isset($l[(int)$m[1]]) && ($s['status'] ?? '') === '' ? $l[(int)$m[1]]['name'] : '';
     }
     return '';
 }

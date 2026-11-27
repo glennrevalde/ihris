@@ -22,7 +22,7 @@ foreach (['status' => 'la.status', 'type' => 'la.leave_type_id', 'emp' => 'la.em
     }
 }
 $list = rows('SELECT la.*, lt.name AS type_name, lt.code AS type_code, e.first_name, e.last_name, e.middle_name, e.suffix, e.employee_no,
-                     (SELECT CONCAT(s.approver_name, \' (\', s.approver_role, \')\') FROM leave_approval_steps s WHERE s.application_id = la.id AND s.status = \'pending\' LIMIT 1) AS waiting_on
+                     (SELECT CONCAT(s.approver_name, \' (\', IF(s.approver_role = \'approver\', CONCAT(\'level \', s.step_no, IF(s.approver_title IS NULL OR s.approver_title = \'\', \'\', CONCAT(\', \', s.approver_title))), s.approver_role), \')\') FROM leave_approval_steps s WHERE s.application_id = la.id AND s.status = \'pending\' LIMIT 1) AS waiting_on
               FROM leave_applications la JOIN leave_types lt ON lt.id = la.leave_type_id JOIN employees e ON e.id = la.employee_id
               WHERE ' . implode(' AND ', $where) . user_scope_sql('e') . ' ORDER BY la.filed_at DESC', $params);
 $fileFor = get('file_for');

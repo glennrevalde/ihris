@@ -43,8 +43,9 @@ if (is_post()) {
     $id = insert('pass_slips', ['slip_no' => $no, 'employee_id' => $me, 'date_filed' => today(), 'first_date' => $entries[0]['d'],
         'entries' => json_encode($entries), 'reason' => mb_substr($reason, 0, 500), 'status' => 'pending', 'created_by' => user_id(), 'created_at' => now()]);
     audit('ams', 'pass_slip_file', 'pass_slips', $id, ['slip_no' => $no, 'entries' => $entries]);
-    pass_slip_notify_filed(pass_slip_row($id));
-    flash('success', 'Pass slip ' . $no . ' submitted to your immediate superior for approval.');
+    appr_start('pass', $id, $me);   // v40: the approvers of the employee, level by level (none = his superior as before)
+    $mailNote = pass_slip_notify_filed(pass_slip_row($id));
+    flash('success', 'Pass slip ' . $no . ' submitted for approval. ' . $mailNote);
     redirect('my_pass_slips');
 }
 $old = $_SESSION['ps_old'] ?? null;
@@ -64,7 +65,7 @@ $entryRow = function ($i, ?array $old) use ($cols): string {
     return $h . '<td><button type="button" class="btn btn-sm btn-danger-outline remove-row" title="Remove this date" aria-label="Remove this date">×</button></td></tr>';
 };
 page_header('Pass Slip (Forgot to Swipe/Log)', [
-    'subtitle' => 'File the time you forgot to log. Your immediate superior approves it' . ($sup ? ' (' . full_name($sup, false) . ')' : '') . ', then the time is posted to your daily time record.',
+    'subtitle' => 'File the time you forgot to log. ' . ($sup ? 'Your immediate superior approves it (' . full_name($sup, false) . ')' : 'Your record has no immediate superior, so your department head or HR approves it') . ', then the time is posted to your daily time record.',
     'actions' => $canPrint ? '<a class="btn" target="_blank" href="' . h(url('pass_slip_print', ['blank' => 1])) . '">Print blank form</a>' : '',
 ]);
 ?>
@@ -88,7 +89,7 @@ page_header('Pass Slip (Forgot to Swipe/Log)', [
     <?php if (!$list) echo empty_row(6, 'No pass slip filed yet.'); foreach ($list as $s): ?>
       <tr><td class="mono nowrap"><?= h($s['slip_no']) ?></td><td class="small ps-hist-times"><?= pass_slip_entries_html($s, true) ?></td><td class="small"><?= h($s['reason']) ?></td>
         <td class="nowrap"><?= h(fmt_date($s['date_filed'])) ?></td>
-        <td><?= badge($s['status']) ?><?php if ($s['status'] !== 'pending' && $s['approver_user'] && $s['status'] !== 'cancelled'): ?><small class="d-block muted">by <?= h($s['approver_user']) ?></small><?php endif; ?><?php if ($s['remarks'] && $s['status'] !== 'cancelled'): ?><small class="d-block muted"><?= h($s['remarks']) ?></small><?php endif; ?></td>
+        <td><?= badge($s['status']) ?><?php if ($s['status'] !== 'pending' && $s['approver_user'] && $s['status'] !== 'cancelled'): ?><small class="d-block muted">by <?= h($s['approver_user']) ?></small><?php endif; ?><?php if ($s['remarks'] && $s['status'] !== 'cancelled'): ?><small class="d-block muted"><?= h($s['remarks']) ?></small><?php endif; ?><?= appr_progress_html('pass', $s, true) ?></td>
         <td class="actions nowrap"><?php if ($canPrint): ?><a class="btn btn-sm" target="_blank" href="<?= url('pass_slip_print', ['id' => $s['id']]) ?>">Print</a><?php endif; ?>
           <?php if ($s['status'] === 'pending'): ?><form method="post" class="inline" data-confirm="Cancel pass slip <?= h($s['slip_no']) ?>?"><?= csrf_field() ?><input type="hidden" name="_action" value="cancel"><input type="hidden" name="id" value="<?= (int)$s['id'] ?>"><button class="btn btn-sm btn-danger-outline">Cancel</button></form><?php endif; ?></td></tr>
     <?php endforeach; ?>

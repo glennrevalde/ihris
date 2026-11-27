@@ -259,12 +259,17 @@ if ($isStaff) {
 
 if ($isMgr && !$isStaff) {
     $team = my_team_ids();
-    $pend = (int)val("SELECT COUNT(*) FROM leave_approval_steps WHERE status = 'pending' AND approver_user_id = ?", [$u['id']]);
-    $otPend = $team ? (int)val('SELECT COUNT(*) FROM overtime_requests WHERE status = \'pending\' AND employee_id IN (' . in_list($team) . ')', $team) : 0;
+    // v40: with the approval levels: the requests waiting at the user's level (or for him at once, with bypass)
+    $pend = (int)val("SELECT COUNT(*) FROM leave_approval_steps WHERE approver_user_id = ? AND (status = 'pending' OR (status = 'waiting' AND can_bypass = 1))", [$u['id']]);
+    $teamSql = fn(string $t) => $team ? "SELECT COUNT(*) FROM $t x WHERE x.status = 'pending' AND x.approval_levels = 0 AND x.employee_id IN (" . in_list($team) . ')' : '';
+    $mineSql = fn(string $type) => "SELECT COUNT(*) FROM request_approvals WHERE req_type = '$type' AND approver_user_id = " . (int)$u['id'] . " AND (status = 'pending' OR (status = 'waiting' AND can_bypass = 1))";
+    $otPend = ($team ? (int)val($teamSql('overtime_requests'), $team) : 0) + (int)val($mineSql('ot'));
+    $psPend = ($team ? (int)val($teamSql('pass_slips'), $team) + (int)val($teamSql('undertime_apps'), $team) : 0) + (int)val($mineSql('pass')) + (int)val($mineSql('ut'));
     echo '<div class="stats">';
     echo stat_card('Team members', (string)count($team), '', 'info');
     echo stat_card('Leave approvals waiting', (string)$pend, '<a href="' . url('approvals') . '">Open approvals</a>', $pend ? 'warn' : 'good');
     echo stat_card('OT requests waiting', (string)$otPend, '<a href="' . url('approvals') . '">Open approvals</a>', $otPend ? 'warn' : 'good');
+    echo stat_card('Pass slips / undertime waiting', (string)$psPend, '<a href="' . url('approvals') . '">Open approvals</a>', $psPend ? 'warn' : 'good');
     echo '</div>';
 }
 

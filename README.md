@@ -37,7 +37,7 @@ If the database can't be reached or hasn't been imported yet, `index.php` shows 
 
 Copy the updated files over the old ones and open the site. `index.php` checks the `db_version`
 setting and applies every missing database change itself (new tables, new columns, new settings),
-so nothing has to be imported by hand. The current database version is **30**. Every company database
+so nothing has to be imported by hand. The current database version is **31**. Every company database
 (see section 12) upgrades itself the same way the first time it is opened.
 
 If you would rather run the SQL yourself (or the web user has no `ALTER`/`CREATE` rights), select
@@ -112,6 +112,7 @@ your HRIS database (for example `hris_web`) in phpMyAdmin and import, in order, 
 * `database/upgrade_to_v26_mysql55.sql` — longer company / branch codes (`branches.code` 40, `company_code`, `branch_code`, `init_code` 20; `log_staging.co_code`, `branch_code` 20).
 * `database/upgrade_to_v28_mysql55.sql` — Pass Slip Form (Forgot to Swipe / Log): the tables `pass_slips` (the slips filed by the employees) and `form_layouts` (the customizable layout of the printed form).
 * `database/upgrade_to_v29_mysql55.sql` — Undertime Form: the table `undertime_apps` (the undertime applications filed by the employees; approved ones tag the undertime as Approved).
+* `database/upgrade_to_v31_mysql55.sql` — ladderized approval: `employees.approval_levels`, `approval_bypass`; the tables `employee_approvers` (the approver of each level of an employee) and `request_approvals` (the levels of each overtime request, pass slip and undertime form); `approval_levels` / `current_level` on `overtime_requests`, `pass_slips` and `undertime_apps`; `leave_approval_steps.approver_title`, `can_bypass`, `acted_by` and the role `approver` / status `bypassed`. Existing requests keep their single approval.
 * `database/upgrade_to_v30_mysql55.sql` — Recruitment & Onboarding: the tables `job_vacancies`, `applicants`, `applicant_documents`, `job_applications`, `application_events`, `interviews`, `interview_panel`, `job_offers`, `onboarding_templates` (with the 18 standard tasks) and `onboarding_tasks`; `employee_documents.expires_on`, `remarks`, `source` and the document types `resume`, `certificate`, `onboarding`; the careers page settings.
 
 The scripts are written for MySQL 5.5 (no `ADD COLUMN IF NOT EXISTS`; a small stored procedure
@@ -209,6 +210,22 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | Duplicate logs | `# of minutes between LOGS w/ same TYPE as INVALID` again drops only a repeat of the same log type (or of two untyped punches), so a short 15-minute break is always kept. |
 | Multi-location hours listed by Co. / Branch | Payroll Batch Transaction and Attendance Batch Transaction Entry: choosing a company / branch lists its employees **and** everyone whose multi-location entry has hours there. Their row shows only the hours of that branch (*Part of a multi-location transaction*); saving it changes that location and the total becomes the sum of the locations again. All companies lists every transaction whole. |
 | Payroll Register and payslips by branch | Payroll Batch Register → Co. / Branch: the employees of the branch plus the multi-location employees who worked there, each with only the pay earned in that branch, its share of the employer contributions and the deductions when it is the deduction source (*Branch part*). The branch totals of all branches add up to the *All* register. **Branch payslip** opens the payslip on that branch's tab. Print Payslips with a company / branch prints the branch payslip of those employees; with All, one consolidated payslip each (or split). Print and CSV export follow the same filter. |
+
+### Additions in version 40: ladderized approval of leave, overtime, pass slips and undertime
+
+Database version **31** (applied by itself on the next page load, or import `database/upgrade_to_v31_mysql55.sql`).
+The stylesheet loads as `app.css?v=48`, the script as `app.js?v=44`.
+
+| Request | Where in the app |
+|---|---|
+| Ladderized approval based on the rank and position of the employee: 1, 2, 3 or more approvers | Personnel › Employee Masterfile › Edit › **Approvals**: *Approval levels* (1 to 5) and, for each level, the **approver** and his **Position as approver**. For many employees at once: Personnel › **Approval Levels & Approvers** (filter by company / branch, department, employee group, rank category or position, tick, set the levels and apply). |
+| By default one approver; with 2 or more the name and position of each approver must be defined | One level with no approver named = the immediate superior (then the department head / HR) as before, and the leave follows its leave type. With 2 or more levels every level must name an approver (no duplicates, never the employee himself); the position defaults to the approver's own position. |
+| Leave, overtime, pass slips and undertime follow the levels | Level 1 is e-mailed and decides first in **Approvals › Pending Approvals** (the leave also from the e-mail link); approving passes the request to the next level, the highest level completes it (the pass slip times are then posted, the undertime tagged, the overtime authorized). A rejection (Disallow / Return for a leave) at any level ends it. Each request shows its levels: approved, for approval, waiting, bypassed. |
+| Allow bypass of approval | Ticked: the highest-level approver sees the request from the start ("you may approve at once") and is e-mailed when it is filed; his approval completes it and the levels still open are marked *Bypassed*. |
+
+Approvers who are not supervisors get the Pending Approvals page by themselves. HR acts on a level only when its approver has no
+active account (recorded on his behalf); the administrator may act on any level. The printed Pass Slip / Undertime forms can sign
+with *Approver, level 1* to *level 5* (Form Design › Signatories).
 
 ### Fix after version 38 (2): blank Attendance Batch Transaction Entry for roles other than the administrator; menu order
 
@@ -766,7 +783,7 @@ ihris/
 │   │                           (also the template every new company database is built from)
 │   ├── ihris_mysql55_demo.sql  Same, plus the sample company
 │   ├── ihris_master_mysql55.sql  Multi-company master database (only if the app cannot create it)
-│   └── upgrade_to_v2 … v30     Upgrade scripts (optional, the app upgrades itself)
+│   └── upgrade_to_v2 … v31     Upgrade scripts (optional, the app upgrades itself)
 ├── app/
 │   ├── bootstrap.php, db.php, helpers.php, auth.php, layout.php, crud.php, routes.php
 │   ├── tenancy.php        Multi-company: master database, company resolution, sign-in map

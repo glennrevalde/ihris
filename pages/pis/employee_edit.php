@@ -41,6 +41,9 @@ if (is_post()) {
     $d['pagibig_voluntary'] = post_num('pagibig_voluntary');
     $d['day_off'] = day_off_parse((array)post('day_off', []))[0];   // optional default weekly day-off (none, one or more)
     $errors = employee_validate($d, $id);
+    // v40: approval levels and approvers (ladderized approval of leave, overtime, pass slips and undertime)
+    [$apprLevels, $apprRows, $apprBypass] = appr_from_post();
+    $errors = array_merge($errors, appr_ready() ? appr_ladder_save((int)$id, $apprLevels, $apprRows, $apprBypass, true) : []);
     if (!scope_fits($d)) {   // the company / branch and department must stay inside the user's assignment
         $errors[] = 'The company / branch or the department is outside your assignment (System, User Access & Permissions).';
     }
@@ -69,6 +72,9 @@ if (is_post()) {
     if ($isNew) {
         $res = employee_create($d, ['create_account' => (bool)post('create_account'), 'temp_password' => post('temp_password'), 'via' => 'form']);
         employee_save_background((int)$res['id'], $_POST);
+        if (appr_ready()) {
+            appr_ladder_save((int)$res['id'], $apprLevels, $apprRows, $apprBypass);
+        }
         foreach (employee_bio_ids_save((int)$res['id'], (string)post('bio_ids_other', '')) as $m) {
             flash('warning', $m);   // v24: Other biometric IDs
         }
@@ -95,6 +101,9 @@ if (is_post()) {
     }
     $bgOld = employee_background($id);
     employee_save_background($id, $_POST);
+    if (appr_ready()) {
+        appr_ladder_save($id, $apprLevels, $apprRows, $apprBypass);
+    }
     foreach (employee_bio_ids_save($id, (string)post('bio_ids_other', '')) as $m) {
         flash('warning', $m);   // v24: Other biometric IDs
     }
@@ -258,6 +267,24 @@ page_header($isNew ? 'New Employee' : 'Edit Employee — ' . full_name($emp, fal
     <?= $F('classification_id', ['label' => 'Classification', 'type' => 'select', 'options' => lookup_options('classifications')]) ?>
     <?= $F('location_id', ['label' => 'Location', 'type' => 'select', 'options' => lookup_options('locations')]) ?>
   </div>
+
+  <?php if (appr_ready()):
+      // v40: approval levels and the approver of each level
+      if (!empty($_SESSION['emp_form']['appr_levels']) || isset($v['appr_levels'])) {
+          $apLv = (int)($v['appr_levels'] ?? 1);
+          $apRows = [];
+          foreach ((array)($v['appr'] ?? []) as $l => $r) {
+              $apRows[(int)$l] = ['approver_id' => (int)($r['approver_id'] ?? 0), 'title' => (string)($r['title'] ?? '')];
+          }
+          $apBy = !empty($v['appr_bypass']);
+      } else {
+          $apLv = $emp ? max(1, (int)$emp['approval_levels']) : 1;
+          $apRows = $id ? appr_rows($id) : [];
+          $apBy = $emp ? (bool)$emp['approval_bypass'] : false;
+      } ?>
+  <div class="form-section">Approvals: leave, overtime, pass slips and undertime</div>
+  <?= appr_fields_html($apLv, $apRows, $apBy, $id ?: null) ?>
+  <?php endif; ?>
 
   <div class="form-section">Compensation</div>
   <div class="form-grid">

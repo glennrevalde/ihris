@@ -14,7 +14,8 @@ if (is_post()) {
         $msgs = [];
         foreach (array_map('intval', (array)post('ids', [])) as $id) {
             $s = pass_slip_row($id);
-            if (!$s || ($team !== null && !in_array((int)$s['employee_id'], $team, true))) {
+            // v40: a request with approvers is checked by the approval levels themselves (pass_slip_decide / ut_decide)
+            if (!$s || ((int)$s['approval_levels'] === 0 && $team !== null && !in_array((int)$s['employee_id'], $team, true))) {
                 continue;
             }
             [$done, $msg] = pass_slip_decide($id, $act, post('remarks'));
@@ -43,7 +44,7 @@ if ($to !== '') {
     $params[] = $to;
 }
 if ($team !== null) {
-    $where .= ' AND ps.employee_id IN (' . ($team ? implode(',', $team) : '0') . ')';
+    $where .= ' AND (ps.employee_id IN (' . ($team ? implode(',', $team) : '0') . ') OR ' . appr_pending_sql('pass', 'ps') . ')';
 }
 $list = rows("SELECT ps.*, e.first_name, e.last_name, e.middle_name, e.suffix, e.employee_no, e.position, u.full_name AS approver_user
               FROM pass_slips ps JOIN employees e ON e.id = ps.employee_id LEFT JOIN users u ON u.id = ps.approved_by
@@ -70,7 +71,7 @@ page_header('Pass Slips (Forgot to Swipe/Log)', [
     <tr><td><?php if ($canAct && $s['status'] === 'pending' && (int)$s['employee_id'] !== (int)my_employee_id()): ?><input type="checkbox" name="ids[]" value="<?= (int)$s['id'] ?>"><?php endif; ?></td>
       <td class="mono nowrap"><?= h($s['slip_no']) ?></td><td><?= h(full_name($s)) ?><small class="d-block muted"><?= h(implode(', ', array_filter([$s['employee_no'], $s['position']]))) ?></small></td>
       <td class="small ps-hist-times"><?= pass_slip_entries_html($s, true) ?></td><td class="small"><?= h($s['reason']) ?></td><td class="nowrap"><?= h(fmt_date($s['date_filed'])) ?></td>
-      <td><?= badge($s['status']) ?><?php if ($s['status'] === 'approved'): ?><small class="d-block muted"><?= (int)$s['logs_posted'] ?> log(s) posted</small><?php endif; ?><?php if ($s['approver_user'] && $s['status'] !== 'cancelled'): ?><small class="d-block muted">by <?= h($s['approver_user']) ?></small><?php endif; ?><?php if ($s['remarks']): ?><small class="d-block muted"><?= h($s['remarks']) ?></small><?php endif; ?></td>
+      <td><?= badge($s['status']) ?><?php if ($s['status'] === 'approved'): ?><small class="d-block muted"><?= (int)$s['logs_posted'] ?> log(s) posted</small><?php endif; ?><?php if ($s['approver_user'] && $s['status'] !== 'cancelled'): ?><small class="d-block muted">by <?= h($s['approver_user']) ?></small><?php endif; ?><?php if ($s['remarks']): ?><small class="d-block muted"><?= h($s['remarks']) ?></small><?php endif; ?><?= appr_progress_html('pass', $s, true) ?></td>
       <td class="actions"><?php if ($canPrint): ?><a class="btn btn-sm" target="_blank" href="<?= url('pass_slip_print', ['id' => $s['id']]) ?>">Print</a><?php endif; ?></td></tr>
   <?php endforeach; ?></tbody></table></div>
 </form>

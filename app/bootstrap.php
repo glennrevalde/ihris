@@ -83,6 +83,7 @@ require_once __DIR__ . '/engine/xlsgrid.php';   // v22: Excel attendance reports
 require_once __DIR__ . '/engine/passslip.php';   // v35: Pass Slip Form (Forgot to Swipe / Log)
 require_once __DIR__ . '/engine/undertime.php';  // v36: Undertime Form (Approved / Unauthorized undertime)
 require_once __DIR__ . '/engine/recruitment.php';   // v38: Recruitment and Hiring, onboarding
+require_once __DIR__ . '/engine/approval.php';      // v40: ladderized approval of leave, overtime, pass slips, undertime
 require_once __DIR__ . '/engine/payslip.php';
 require_once __DIR__ . '/engine/register.php';
 require_once __DIR__ . '/engine/payreports.php';

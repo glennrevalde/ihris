@@ -57,7 +57,7 @@ page_header('Leave approval');
       <dt>Days charged</dt><dd><?= h($app['days']) ?></dd>
       <dt>Remaining balance</dt><dd><?= $bal ? h($bal['available']) . ' day(s) available' : 'Per-occurrence leave' ?></dd>
       <dt>Reason</dt><dd><?= nl2br(h($app['reason'])) ?></dd>
-      <dt>Your role</dt><dd><?= h(label($step['approver_role'])) ?> — step <?= (int)$step['step_no'] ?></dd>
+      <dt>Your role</dt><dd><?= h(leave_step_label($step)) ?>, step <?= (int)$step['step_no'] ?></dd>
     </dl>
     <form method="post" action="<?= h(url('leave_action', array_filter(['t' => $token, 'a' => $action, 'co' => current_company_id()]))) ?>">
       <?= csrf_field() ?>

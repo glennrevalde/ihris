@@ -91,6 +91,11 @@ function leave_count_days(array $emp, array $type, string $from, string $to): fl
 /** Build the approval chain for an employee and leave type. */
 function leave_build_chain(array $emp, array $type): array
 {
+    // v40: an employee with approvers (ladderized approval) is approved by them, level by level, instead of the
+    // supervisor / department head / HR chain of the leave type
+    if (function_exists('appr_leave_chain') && appr_ready() && ($ladder = appr_leave_chain($emp))) {
+        return $ladder;
+    }
     $roles = array_filter(array_map('trim', explode(',', (string)$type['approval_chain'])));
     $steps = [];
     $used = [];
@@ -202,15 +207,21 @@ function leave_file(array $data, ?int $existingId = null): array
             insert('leave_approval_steps', [
                 'application_id' => $appId, 'step_no' => $offset + $i + 1, 'approver_role' => $s['role'], 'approver_user_id' => $s['user_id'],
                 'approver_name' => $s['name'], 'approver_email' => $s['email'], 'status' => 'waiting',
-            ]);
+            ] + (array_key_exists('title', $s) ? ['approver_title' => $s['title'] !== '' ? mb_substr($s['title'], 0, 100) : null, 'can_bypass' => (int)$s['can_bypass']] : []));
         }
         update('leave_applications', ['current_step' => $offset + 1], 'id = ?', [$appId]);
         return $appId;
     });
     $first = row("SELECT * FROM leave_approval_steps WHERE application_id = ? AND status = 'waiting' ORDER BY step_no LIMIT 1", [$id]);
     leave_activate_step((int)$first['id']);
+    // v40: the highest approver may approve at once (bypass of approval): he is told too
+    $top = row("SELECT * FROM leave_approval_steps WHERE application_id = ? AND status = 'waiting' AND can_bypass = 1 ORDER BY step_no DESC LIMIT 1", [$id]);
+    if ($top) {
+        leave_send_bypass_email((int)$top['id']);
+    }
     audit('pis', $existingId ? 'leave_resubmit' : 'leave_file', 'leave_applications', $id, ['days' => $days, 'type' => $type['code']]);
-    return ['ok' => true, 'message' => sprintf('Leave application filed (%s day(s)). It was routed to %s for approval.', $days, $chain[0]['name']), 'id' => $id];
+    return ['ok' => true, 'message' => sprintf('Leave application filed (%s day(s)). It was routed to %s for approval.', $days, $chain[0]['name'])
+        . (count($chain) > 1 && ($chain[0]['role'] ?? '') === 'approver' ? ' ' . count($chain) . ' approval levels.' : ''), 'id' => $id];
 }
 
 /** Put a step in "pending" state, generate its token and email the approver. */
@@ -222,6 +233,29 @@ function leave_activate_step(int $stepId): void
     $step = row('SELECT * FROM leave_approval_steps WHERE id = ?', [$stepId]);
     update('leave_applications', ['current_step' => $step['step_no']], 'id = ?', [$step['application_id']]);
     leave_send_step_email($stepId);
+}
+
+/** v40: tell the highest approver (Allow bypass of approval) that he may approve the leave at once. */
+function leave_send_bypass_email(int $stepId): bool
+{
+    $step = row('SELECT * FROM leave_approval_steps WHERE id = ?', [$stepId]);
+    $app = $step ? leave_app_full((int)$step['application_id']) : null;
+    if (!$step || !$app || !$step['approver_email']) {
+        return false;
+    }
+    $body = '<p>Hello ' . h($step['approver_name']) . ',</p><p>A leave application is on its way through the approval levels. As the highest approver ('
+        . h(leave_step_label($step)) . ') you may approve it at once: the lower levels are then not needed.</p>'
+        . email_table([
+            'Application No.' => h($app['app_no']),
+            'Employee' => h(full_name($app, false)) . ' (' . h($app['employee_no']) . ')',
+            'Leave type' => h($app['type_name']),
+            'Inclusive dates' => h(fmt_date($app['date_from'])) . ' to ' . h(fmt_date($app['date_to'])),
+            'Days' => h(rtrim(rtrim(number_format((float)$app['days'], 2), '0'), '.')),
+            'Reason' => nl2br(h($app['reason'])),
+        ])
+        . email_button(abs_url('approvals'), 'Review in ' . app_name());
+    return send_mail($step['approver_email'], $step['approver_name'], 'Leave for your approval (you may approve at once): ' . full_name($app, false) . ' (' . $app['app_no'] . ')',
+        email_template('Leave application', $body), 'leave_application', (int)$app['id']);
 }
 
 function leave_app_full(int $appId): ?array
@@ -248,9 +282,9 @@ function leave_send_step_email(int $stepId): bool
     $prev = rows("SELECT * FROM leave_approval_steps WHERE application_id = ? AND step_no < ? AND status = 'approved' ORDER BY step_no", [$app['id'], $step['step_no']]);
     $trail = '';
     foreach ($prev as $p) {
-        $trail .= '<div style="font-size:13px;color:#047857">&#10003; Approved by ' . h($p['approver_name']) . ' (' . h(label($p['approver_role'])) . ') on ' . h(fmt_dt($p['acted_at'])) . '</div>';
+        $trail .= '<div style="font-size:13px;color:#047857">&#10003; Approved by ' . h($p['approver_name']) . ' (' . h(leave_step_label($p)) . ') on ' . h(fmt_dt($p['acted_at'])) . '</div>';
     }
-    $body = '<p>Hello ' . h($step['approver_name']) . ',</p><p>A leave application requires your action as <strong>' . h(label($step['approver_role'])) . '</strong>.</p>'
+    $body = '<p>Hello ' . h($step['approver_name']) . ',</p><p>A leave application requires your action as <strong>' . h(leave_step_label($step)) . '</strong>.</p>'
         . email_table([
             'Application No.' => h($app['app_no']),
             'Employee' => h(full_name($app, false)) . ' (' . h($app['employee_no']) . ')',
@@ -279,10 +313,24 @@ function leave_send_step_email(int $stepId): bool
 function leave_can_act(array $step): bool
 {
     $u = current_user();
-    if (!$u || $step['status'] !== 'pending') {
+    if (!$u) {
+        return false;
+    }
+    if ($step['status'] === 'waiting' && !empty($step['can_bypass'])) {
+        // v40: the highest approver with Allow bypass of approval may approve before the lower levels
+        return $step['approver_user_id'] && (int)$step['approver_user_id'] === (int)$u['id']
+            && val("SELECT status FROM leave_applications WHERE id = ?", [(int)$step['application_id']]) === 'pending';
+    }
+    if ($step['status'] !== 'pending') {
         return false;
     }
     if (is_super_user()) {
+        return true;
+    }
+    // v40: a level of an employee's approvers: HR (leave approvers) acts for an approver who cannot sign in (no active account)
+    if ($step['approver_role'] === 'approver' && can_any(['leave_applications.approve', 'leave_applications.reject'])
+        && !appr_user_active($step['approver_user_id'] ? (int)$step['approver_user_id'] : null)
+        && (int)val('SELECT employee_id FROM leave_applications WHERE id = ?', [(int)$step['application_id']]) !== (int)my_employee_id()) {
         return true;
     }
     // the HR step of a leave chain: anyone allowed to approve or reject leave applications
@@ -298,7 +346,8 @@ function leave_can_act(array $step): bool
 function leave_act(int $stepId, string $action, ?string $remarks, string $via): array
 {
     $step = row('SELECT * FROM leave_approval_steps WHERE id = ?', [$stepId]);
-    if (!$step || $step['status'] !== 'pending') {
+    $bypass = $step && $step['status'] === 'waiting' && !empty($step['can_bypass']);   // v40: the highest level, at once
+    if (!$step || ($step['status'] !== 'pending' && !$bypass)) {
         return ['ok' => false, 'message' => 'This approval step is no longer pending.'];
     }
     if (!in_array($action, ['approve', 'return', 'disallow'], true)) {
@@ -313,8 +362,13 @@ function leave_act(int $stepId, string $action, ?string $remarks, string $via): 
     }
     $status = ['approve' => 'approved', 'return' => 'returned', 'disallow' => 'disallowed'][$action];
     $final = false;
-    tx(function () use ($step, $app, $status, $remarks, $via, $action, &$final) {
-        update('leave_approval_steps', ['status' => $status, 'remarks' => $remarks, 'acted_at' => now(), 'acted_via' => $via, 'token' => null], 'id = ?', [$step['id']]);
+    tx(function () use ($step, $app, $status, $remarks, $via, $action, $bypass, &$final) {
+        update('leave_approval_steps', ['status' => $status, 'remarks' => $remarks, 'acted_at' => now(), 'acted_via' => $via, 'token' => null]
+            + (mig_column_exists('leave_approval_steps', 'acted_by') ? ['acted_by' => user_id()] : []), 'id = ?', [$step['id']]);
+        if ($action === 'approve' && ($bypass || !empty($step['can_bypass']))) {
+            // v40: the highest level approved: the levels still open are bypassed
+            q("UPDATE leave_approval_steps SET status = 'bypassed', token = NULL WHERE application_id = ? AND status IN ('waiting','pending')", [$app['id']]);
+        }
         if ($action === 'approve') {
             $next = row("SELECT * FROM leave_approval_steps WHERE application_id = ? AND status = 'waiting' ORDER BY step_no LIMIT 1", [$app['id']]);
             if ($next) {
@@ -333,7 +387,7 @@ function leave_act(int $stepId, string $action, ?string $remarks, string $via): 
             update('leave_applications', ['status' => $status, 'decided_at' => now(), 'decision_reason' => $remarks], 'id = ?', [$app['id']]);
         }
     });
-    audit('pis', 'leave_' . $action, 'leave_applications', $app['id'], ['step' => $step['step_no'], 'role' => $step['approver_role'], 'via' => $via, 'remarks' => $remarks]);
+    audit('pis', 'leave_' . $action, 'leave_applications', $app['id'], ['step' => $step['step_no'], 'role' => $step['approver_role'], 'via' => $via, 'remarks' => $remarks, 'bypass' => $bypass]);
     if ($final) {
         if ($status === 'approved') {
             leave_post_to_dtr((int)$app['id']);
@@ -359,7 +413,7 @@ function leave_notify_employee(int $appId, string $status, ?string $remarks, arr
             'Leave type' => h($app['type_name']),
             'Inclusive dates' => h(fmt_date($app['date_from'])) . ' to ' . h(fmt_date($app['date_to'])),
             'Days' => h($app['days']),
-            'Decision by' => h($step['approver_name']) . ' (' . h(label($step['approver_role'])) . ')',
+            'Decision by' => h($step['approver_name']) . ' (' . h(leave_step_label($step)) . ')',
             'Reason / remarks' => $remarks ? nl2br(h($remarks)) : '—',
         ])
         . ($status === 'returned' ? '<p>You may revise and resubmit the request from <em>My Leaves</em>.</p>' : '')

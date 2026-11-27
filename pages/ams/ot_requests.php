@@ -24,18 +24,15 @@ if (is_post()) {
         audit('ams', 'ot_preapprove', 'overtime_requests', null, ['employees' => $emps, 'date' => post('ot_date'), 'hours' => post('hours')]);
         flash('success', "$n overtime authorization(s) created.");
     } elseif (in_array($act, ['approve', 'reject'], true)) {
+        $msgs = [];
+        $ok = 0;
         foreach (array_map('intval', (array)post('ids', [])) as $id) {
-            $r = row("SELECT * FROM overtime_requests WHERE id = ? AND status = 'pending'", [$id]);
-            if (!$r || ($team !== null && !in_array((int)$r['employee_id'], $team, true))) {
-                continue;
-            }
-            update('overtime_requests', ['status' => $act === 'approve' ? 'approved' : 'rejected', 'approved_by' => user_id(), 'approved_at' => now(), 'remarks' => post('remarks')], 'id = ?', [$id]);
-            if ($r['ot_date'] <= today()) {
-                process_dtr((int)$r['employee_id'], $r['ot_date']);
-            }
-            audit('ams', 'ot_' . $act, 'overtime_requests', $id);
+            // v40: single approval (team / HR) or the user's level of the employee's approvers
+            [$done, $msg] = ot_decide($id, $act, post('remarks'));
+            $ok += $done ? 1 : 0;
+            $msgs[] = $msg;
         }
-        flash('success', 'Overtime request(s) updated; affected DTRs recomputed.');
+        flash($ok ? 'success' : 'error', $msgs ? implode(' ', $msgs) : 'Tick the overtime requests to ' . $act . '.');
     }
     redirect('ot_requests', array_filter(['status' => get('status') ?: null, 'q' => trim((string)get('q', '')) ?: null]));
 }
@@ -48,7 +45,7 @@ if ($qText !== '') {
     $where .= ' AND ' . search_words_sql(['e.last_name', 'e.first_name', 'e.employee_no', 'e.biometric_id'], $qText, $qParams);
 }
 if ($team !== null) {
-    $where .= ' AND o.employee_id IN (' . ($team ? implode(',', $team) : '0') . ')';
+    $where .= ' AND (o.employee_id IN (' . ($team ? implode(',', $team) : '0') . ') OR ' . appr_pending_sql('ot', 'o') . ')';
 }
 $list = rows("SELECT o.*, e.first_name, e.last_name, e.middle_name, e.suffix, e.employee_no, u.username AS approver,
               (SELECT ot_minutes FROM dtr d WHERE d.employee_id = o.employee_id AND d.work_date = o.ot_date) AS logged
@@ -64,7 +61,7 @@ page_header('Overtime Authorizations', ['subtitle' => 'Pre-approve overtime, or 
   <table class="table compact"><thead><tr><th><input type="checkbox" data-check-all="ids[]"></th><th>Date</th><th>Employee</th><th class="num">Hours requested</th><th class="num">Logged OT</th><th>Reason</th><th>Status</th><th>By</th></tr></thead><tbody>
   <?php if (!$list) echo empty_row(8); foreach ($list as $o): ?>
     <tr><td><?php if ($o['status'] === 'pending'): ?><input type="checkbox" name="ids[]" value="<?= $o['id'] ?>"><?php endif; ?></td><td class="nowrap"><?= h(fmt_date($o['ot_date'], 'D M d, Y')) ?></td><td><?= h(full_name($o)) ?></td>
-      <td class="num"><?= h($o['hours']) ?></td><td class="num"><?= $o['logged'] !== null ? hours($o['logged']) : '—' ?></td><td class="small"><?= h($o['reason']) ?></td><td><?= badge($o['status']) ?></td><td class="small"><?= h($o['approver']) ?></td></tr>
+      <td class="num"><?= h($o['hours']) ?></td><td class="num"><?= $o['logged'] !== null ? hours($o['logged']) : '—' ?></td><td class="small"><?= h($o['reason']) ?></td><td><?= badge($o['status']) ?><?= appr_progress_html('ot', $o, true) ?></td><td class="small"><?= h($o['approver']) ?></td></tr>
   <?php endforeach; ?></tbody></table>
 </form>
 <div class="modal" id="otModal"><div class="modal-box"><h2>Authorize overtime</h2>

@@ -55,6 +55,7 @@ if (is_post()) {
         'entries' => json_encode($entries), 'total_minutes' => array_sum(array_column($entries, 'm')), 'reason' => mb_substr(implode('; ', array_unique(array_column($entries, 'r'))), 0, 500),
         'status' => 'pending', 'created_by' => user_id(), 'created_at' => now()]);
     audit('ams', 'undertime_file', 'undertime_apps', $id, ['ut_no' => $no, 'entries' => $entries]);
+    appr_start('ut', $id, $me);   // v40: the approvers of the employee, level by level (none = his superior as before)
     $mailNote = ut_notify_filed(ut_row($id));
     flash('success', 'Undertime form ' . $no . ' submitted for approval. ' . $mailNote);
     redirect('my_undertime');
@@ -111,7 +112,7 @@ page_header('Undertime Application Form', [
     <?php if (!$list) echo empty_row(6, 'No undertime form filed yet.'); foreach ($list as $a): ?>
       <tr><td class="mono nowrap"><?= h($a['ut_no']) ?></td><td class="small ps-hist-times"><?= ut_entries_html($a, true) ?></td><td class="small"><?= h($a['reason']) ?></td>
         <td class="nowrap"><?= h(fmt_date($a['date_filed'])) ?></td>
-        <td><?= badge($a['status']) ?><?php if (!in_array($a['status'], ['pending', 'cancelled'], true) && $a['approver_user']): ?><small class="d-block muted">by <?= h($a['approver_user']) ?></small><?php endif; ?><?php if ($a['remarks'] && $a['status'] !== 'cancelled'): ?><small class="d-block muted"><?= h($a['remarks']) ?></small><?php endif; ?></td>
+        <td><?= badge($a['status']) ?><?php if (!in_array($a['status'], ['pending', 'cancelled'], true) && $a['approver_user']): ?><small class="d-block muted">by <?= h($a['approver_user']) ?></small><?php endif; ?><?php if ($a['remarks'] && $a['status'] !== 'cancelled'): ?><small class="d-block muted"><?= h($a['remarks']) ?></small><?php endif; ?><?= appr_progress_html('ut', $a, true) ?></td>
         <td class="actions nowrap"><?php if ($canPrint): ?><a class="btn btn-sm" target="_blank" href="<?= url('undertime_print', ['id' => $a['id']]) ?>">Print</a><?php endif; ?>
           <?php if ($a['status'] === 'pending'): ?><form method="post" class="inline" data-confirm="Cancel undertime form <?= h($a['ut_no']) ?>?"><?= csrf_field() ?><input type="hidden" name="_action" value="cancel"><input type="hidden" name="id" value="<?= (int)$a['id'] ?>"><button class="btn btn-sm btn-danger-outline">Cancel</button></form><?php endif; ?></td></tr>
     <?php endforeach; ?>

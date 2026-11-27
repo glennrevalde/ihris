@@ -436,6 +436,7 @@ return [
 ],
 'tips' => [
     'The camera and GPS only work over HTTPS, or on the same computer as the server using localhost. On plain HTTP the browser blocks both.',
+    'Opened from a link in Messenger, Facebook or Instagram, the page runs in their built-in browser, which blocks the location ("User denied Geolocation") and the camera. The Time Clock then shows Open in Chrome (Android) or Open in Safari / Chrome (iPhone) and Copy link: open it there, sign in, and allow the location and the camera. Installing the app from Chrome avoids it.',
     'If the location has not locked yet, wait a moment before pressing the button. An inaccurate first reading is what usually puts a punch outside the fence.',
     'Your punch updates today and yesterday daily time records straight away, so an overnight shift is handled correctly.',
 ],
@@ -782,7 +783,7 @@ return [
 'summary' => 'One inbox for the leave requests routed to you and the overtime requests and pass slips of your team.',
 'roles' => ['hr', 'supervisor'],
 'menu' => 'Approvals > Pending Approvals',
-'keywords' => 'approvals approve return disallow leave overtime supervisor inbox pending decide',
+'keywords' => 'approvals approve return disallow leave overtime supervisor inbox pending decide ladder level approver bypass undertime pass slip',
 'purpose' => 'Where supervisors, department heads and HR act on what is waiting for them. The same decisions can be made from the approval email, so this screen is for people who prefer to work through a list.',
 'steps' => [
     'Read the leave request box: the employee, the type, the dates, the number of days and the remaining balance, with the reason underneath.',
@@ -799,6 +800,9 @@ return [
 'rules' => [
     'Remarks are required when returning or disallowing.',
     'A supervisor only sees steps assigned to them and overtime for their own team, which is their direct reports plus everyone in the units they head.',
+    'Employees with approval levels (Approval Levels & Approvers): their leave, overtime, pass slips and undertime wait for the approver of the current level only. The Approval column shows "Level 2 of 3: name, position"; you see the request when it reaches your level. Approving passes it to the next level; the highest level completes it. A rejection (or Disallow / Return of a leave) at any level ends it.',
+    'With Allow bypass of approval, the highest approver sees the request from the start ("you may approve at once"): his approval completes it and the lower levels are marked Bypassed.',
+    'HR acts on a level only when its approver has no active HRIS account (on his behalf); the administrator may act on any level.',
     'HR sees every step whose approver role is HR.',
     'Approving the last step grants the leave, consumes the balance, rewrites the daily time records for those dates so they are not read as absences, and emails the employee.',
     'Approving overtime for a date that has already passed rebuilds that daily time record at once, so the authorized hours take effect.',
@@ -980,6 +984,7 @@ return [
     'Fill in the personal information. Last name, first name, sex, civil status, date hired, position, basic rate, pay group and company or branch are required.',
     'Enter the government numbers. They are checked for shape only, digits, dashes and spaces, 6 to 20 characters.',
     'Set the employment information. The employee number is suggested for you and must be unique, and so must the biometric ID if the person uses a terminal.',
+    'Approvals: the Approval levels of the leave, overtime, pass slips and undertime of the person (1 by default: the immediate superior), the approver and the Position as approver of each level, and Allow bypass of approval (the highest level may approve at once). See Approval Levels & Approvers.',
     'Set the compensation. Choosing a salary grade fills the step list, and choosing a step copies that amount into the basic rate for monthly-rated staff.',
     'Set the attendance section: the shift and how the person records time, by device, on the web, both, or from an imported file.',
     'On a new record, leave Create employee portal account ticked to give the person self-service. The user name is the employee number in lower case and the temporary password is shown after saving.',
@@ -1028,7 +1033,7 @@ return [
     'Running Credit entitlements for the same year after creating a new hire can credit that person a second time, because the initial seeding is written directly. Check the new balance.',
     'Account type Cash marks an employee paid in cash: the net pay goes to the Cash Payment Listing, not to the bank file or the Bank Deposit Listing, even if an account number is on file.',
 ],
-'related' => ['employee_view', 'salary_grades', 'retro', 'users'],
+'related' => ['employee_view', 'salary_grades', 'retro', 'users', 'approval_ladder'],
 ],
 
 [
@@ -1113,6 +1118,33 @@ return [
     'Reinstate appears on a separated record and puts the person back to active with a history line.',
 ],
 'related' => ['employee_edit', 'final_pay', 'cases', 'leave_applications'],
+],
+
+[
+'slug' => 'approval_ladder',
+'section' => 'pis',
+'title' => 'Approval Levels & Approvers',
+'summary' => 'Ladderized approval: how many approvers sign the leave, overtime, pass slips and undertime of each employee, who they are, and the bypass of approval.',
+'roles' => ['hr'],
+'menu' => 'Personnel (PIS) > Approval Levels & Approvers (one employee: Edit employee > Approvals)',
+'keywords' => 'approval levels approvers ladder ladderized management approvers bypass of approval rank position multi-level approval chain leave overtime pass slip undertime',
+'purpose' => 'Depending on the rank and position of the employee, his requests are approved by one, two, three or more approvers, level after level. By default an employee has one level: his immediate superior (then the department head or HR) approves as before.',
+'steps' => [
+    'One employee: Personnel > Employee Masterfile > Edit, section Approvals. Give the Approval levels (1 to 5).',
+    'Name the approver of each level and, when it differs from his own position, the Position as approver (for example Department Manager). Level 1 acts first; the highest level last.',
+    'Tick Allow bypass of approval when the highest approver may approve at once, without waiting for the lower levels.',
+    'Many employees: open Approval Levels & Approvers, filter by company / branch, department, employee group, rank category or position, tick the employees, set the levels, approvers and bypass below the list and press Apply to the ticked employees.',
+    'Back to the immediate superior removes the approvers of the ticked employees.',
+],
+'rules' => [
+    'With 2 or more levels, every level needs an approver; the same person cannot be named twice, and nobody approves his own requests.',
+    'With one level and no approver named, the immediate superior approves (as before); the leave follows the approval chain of its leave type.',
+    'Once approvers are named, they replace the supervisor / department head / HR chain for the leave too.',
+    'Every request keeps the levels it was filed with; changing the approvers affects the requests filed afterwards.',
+    'An approver who is not a supervisor gets the Pending Approvals page by himself.',
+    'Each decision is in the history of the request (who, when, remarks) and in the audit trail; the employee is e-mailed when the request is decided.',
+],
+'related' => ['approvals', 'employee_edit', 'my_leaves', 'my_overtime', 'my_pass_slips', 'my_undertime'],
 ],
 
 [

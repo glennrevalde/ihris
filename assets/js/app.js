@@ -2802,3 +2802,39 @@
     all('[data-pwa-install-box] [data-pwa-install]').forEach(function (b) { b.remove(); });
   }
 })();
+
+/* ------------------------------------------------------------ v40: approval levels and approvers of an employee */
+(function () {
+  var box = document.querySelector('[data-appr]');
+  if (!box) return;
+  var lv = box.querySelector('[data-appr-levels]'), by = box.querySelector('[data-appr-bypass]');
+  var pos = {};
+  try { pos = JSON.parse(box.getAttribute('data-positions') || '{}'); } catch (e) {}
+  var sync = function () {
+    var n = Math.max(1, Math.min(parseInt(lv.max || '5', 10), parseInt(lv.value || '1', 10) || 1));
+    box.querySelectorAll('[data-appr-row]').forEach(function (r) {
+      var l = parseInt(r.getAttribute('data-appr-row'), 10);
+      r.hidden = l > n;
+      var hi = r.querySelector('.appr-high');
+      if (hi) hi.hidden = !(l === n && n > 1);
+      var sel = r.querySelector('[data-appr-who]');
+      if (sel && l === 1 && sel.options.length && sel.options[0].value === '') {
+        sel.options[0].textContent = n === 1 ? '— the immediate superior —' : '— select —';
+      }
+    });
+    if (by) {
+      by.disabled = n < 2;
+      if (n < 2) by.checked = false;
+      by.closest('label').classList.toggle('is-off', n < 2);
+    }
+  };
+  lv.addEventListener('input', sync);
+  lv.addEventListener('change', sync);
+  box.addEventListener('change', function (e) {
+    var sel = e.target.closest && e.target.closest('[data-appr-who]');
+    if (!sel) return;
+    var t = sel.closest('[data-appr-row]').querySelector('[data-appr-title]');
+    if (t) t.placeholder = pos[sel.value] || 'e.g. Department Manager';
+  });
+  sync();
+})();

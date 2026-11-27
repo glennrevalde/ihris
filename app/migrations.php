@@ -15,7 +15,7 @@
  */
 require_once __DIR__ . '/engine/paytrans.php';
 
-const DB_VERSION = 30;
+const DB_VERSION = 31;
 
 function db_version(): int
 {
@@ -1718,10 +1718,67 @@ function migration_v30(): array
     ], 'data' => []];
 }
 
+/**
+ * Version 31 (v40): ladderized approval. Each employee has a number of approval levels (default 1 = the immediate
+ * superior as before) and, from level 1 up, the approver of each level (an employee, with the position he signs as);
+ * "Allow bypass of approval" lets the highest level approve at once. Leave, overtime, pass slips and undertime follow it.
+ */
+function migration_v31(): array
+{
+    $e = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    return ['tables' => [
+        'employee_approvers' => "CREATE TABLE IF NOT EXISTS employee_approvers (
+  id INT NOT NULL AUTO_INCREMENT,
+  employee_id INT NOT NULL COMMENT 'The employee whose requests are approved',
+  level TINYINT NOT NULL COMMENT '1 = first approver, up to the highest level',
+  approver_id INT NOT NULL COMMENT 'Approver (employee)',
+  title VARCHAR(100) NULL COMMENT 'Position the approver signs as (blank = his position)',
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_emp_level (employee_id, level),
+  KEY idx_approver (approver_id)
+)$e",
+        'request_approvals' => "CREATE TABLE IF NOT EXISTS request_approvals (
+  id INT NOT NULL AUTO_INCREMENT,
+  req_type VARCHAR(10) NOT NULL COMMENT 'ot, pass, ut',
+  request_id INT NOT NULL,
+  level TINYINT NOT NULL,
+  approver_id INT NULL COMMENT 'Approver (employee)',
+  approver_user_id INT NULL,
+  approver_name VARCHAR(150) NULL,
+  approver_title VARCHAR(100) NULL,
+  approver_email VARCHAR(150) NULL,
+  can_bypass TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Highest level with Allow bypass of approval',
+  status ENUM('waiting','pending','approved','rejected','bypassed','cancelled') NOT NULL DEFAULT 'waiting',
+  remarks VARCHAR(255) NULL,
+  acted_by INT NULL COMMENT 'User who acted (the approver, or HR on his behalf)',
+  acted_at DATETIME NULL,
+  created_at DATETIME NULL,
+  PRIMARY KEY (id),
+  KEY idx_req (req_type, request_id),
+  KEY idx_user (approver_user_id, status)
+)$e",
+    ], 'columns' => [
+        ['employees', 'approval_levels', "TINYINT NOT NULL DEFAULT 1 COMMENT 'v40: number of approvers of the leave, overtime, pass slips and undertime'"],
+        ['employees', 'approval_bypass', "TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'v40: the highest approver may approve at once'"],
+        ['overtime_requests', 'approval_levels', "TINYINT NOT NULL DEFAULT 0 COMMENT 'v40: 0 = single approval (team / HR), else the levels of request_approvals'"],
+        ['overtime_requests', 'current_level', 'TINYINT NOT NULL DEFAULT 0'],
+        ['pass_slips', 'approval_levels', "TINYINT NOT NULL DEFAULT 0 COMMENT 'v40: 0 = single approval, else the levels of request_approvals'"],
+        ['pass_slips', 'current_level', 'TINYINT NOT NULL DEFAULT 0'],
+        ['undertime_apps', 'approval_levels', "TINYINT NOT NULL DEFAULT 0 COMMENT 'v40: 0 = single approval, else the levels of request_approvals'"],
+        ['undertime_apps', 'current_level', 'TINYINT NOT NULL DEFAULT 0'],
+        ['leave_approval_steps', 'approver_title', "VARCHAR(100) NULL COMMENT 'v40: position of the approver (ladder)'"],
+        ['leave_approval_steps', 'can_bypass', "TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'v40: highest level with Allow bypass of approval'"],
+        ['leave_approval_steps', 'acted_by', "INT NULL COMMENT 'v40: user who acted (the approver, or HR on his behalf)'"],
+    ], 'modify' => [
+        ['leave_approval_steps', 'approver_role', "ENUM('supervisor','dept_head','hr','approver') NOT NULL", 'approver'],
+        ['leave_approval_steps', 'status', "ENUM('waiting','pending','approved','returned','disallowed','skipped','cancelled','bypassed') NOT NULL DEFAULT 'waiting'", 'bypassed'],
+    ], 'settings' => [], 'seeds' => [], 'data' => []];
+}
+
 /** Every upgrade step in order: version => definitions. */
 function migrations_all(): array
 {
-    return [2 => 'migration_v2', 3 => 'migration_v3', 4 => 'migration_v4', 5 => 'migration_v5', 6 => 'migration_v6', 7 => 'migration_v7', 8 => 'migration_v8', 9 => 'migration_v9', 10 => 'migration_v10', 11 => 'migration_v11', 12 => 'migration_v12', 13 => 'migration_v13', 14 => 'migration_v14', 15 => 'migration_v15', 16 => 'migration_v16', 17 => 'migration_v17', 18 => 'migration_v18', 19 => 'migration_v19', 20 => 'migration_v20', 21 => 'migration_v21', 22 => 'migration_v22', 23 => 'migration_v23', 24 => 'migration_v24', 25 => 'migration_v25', 26 => 'migration_v26', 27 => 'migration_v27', 28 => 'migration_v28', 29 => 'migration_v29', 30 => 'migration_v30'];
+    return [2 => 'migration_v2', 3 => 'migration_v3', 4 => 'migration_v4', 5 => 'migration_v5', 6 => 'migration_v6', 7 => 'migration_v7', 8 => 'migration_v8', 9 => 'migration_v9', 10 => 'migration_v10', 11 => 'migration_v11', 12 => 'migration_v12', 13 => 'migration_v13', 14 => 'migration_v14', 15 => 'migration_v15', 16 => 'migration_v16', 17 => 'migration_v17', 18 => 'migration_v18', 19 => 'migration_v19', 20 => 'migration_v20', 21 => 'migration_v21', 22 => 'migration_v22', 23 => 'migration_v23', 24 => 'migration_v24', 25 => 'migration_v25', 26 => 'migration_v26', 27 => 'migration_v27', 28 => 'migration_v28', 29 => 'migration_v29', 30 => 'migration_v30', 31 => 'migration_v31'];
 }
 
 function mig_table_exists(string $t): bool
@@ -1901,7 +1958,8 @@ function db_upgrade_sql(int $version = DB_VERSION): string
         '27' => 'Per Count: benefits paid per count and deductions per Penalty Ticket of the Payroll Transaction',
         '28' => 'Pass Slip Form (Forgot to Swipe / Log) and the customizable form layouts',
         '29' => 'Undertime Form: undertime applications (Approved / Unauthorized undertime)',
-        '30' => 'Recruitment and Hiring: vacancies, applicants, applications, interviews, job offers, onboarding; employee document expiry'][(string)$version] ?? '';
+        '30' => 'Recruitment and Hiring: vacancies, applicants, applications, interviews, job offers, onboarding; employee document expiry',
+        '31' => 'Ladderized approval of leave, overtime, pass slips and undertime: approval levels and approvers per employee, bypass of approval'][(string)$version] ?? '';
     $q = fn($v) => $v === null ? 'NULL' : "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], (string)$v) . "'";
     $out = [];
     $out[] = "-- =====================================================================";

@@ -397,6 +397,9 @@ function ut_can_act(array $a): bool
     if ($a['status'] !== 'pending') {
         return false;
     }
+    if ((int)($a['approval_levels'] ?? 0) > 0) {
+        return appr_actor_step('ut', $a) !== null;   // v40: ladderized approval
+    }
     if (is_super_user()) {
         return true;
     }
@@ -418,7 +421,14 @@ function ut_decide(int $id, string $decision, ?string $remarks = null): array
     if (!$a || $a['status'] !== 'pending') {
         return [false, 'The undertime form is no longer pending.'];
     }
-    if (!ut_can_act($a)) {
+    if ((int)($a['approval_levels'] ?? 0) > 0) {
+        // v40: ladderized approval: the level is recorded; the form is decided at the highest level (or by a rejection)
+        [$ok, $msg, $final] = appr_act('ut', $id, $decision, $remarks);
+        if (!$ok || $final === null) {
+            return [$ok, $msg];
+        }
+        $decision = $final === 'approved' ? 'approve' : 'reject';
+    } elseif (!ut_can_act($a)) {
         return [false, 'You cannot act on undertime form ' . $a['ut_no'] . '.'];
     }
     $approve = $decision === 'approve';
@@ -440,6 +450,9 @@ function ut_decide(int $id, string $decision, ?string $remarks = null): array
 /** Email the approver(s) of a new application; returns who was emailed (or why not), like the Pass Slip. */
 function ut_notify_filed(array $a): string
 {
+    if ((int)($a['approval_levels'] ?? 0) > 0) {
+        return appr_notify('ut', (int)$a['id'], ut_entries_html($a));   // v40: the approver of level 1 (and the highest, with bypass)
+    }
     $to = pass_slip_recipients($a, 'undertime_apps.approve');
     if (!$to) {
         return 'No email was sent: neither your immediate superior, your department head nor HR has an email address in the system. Please inform your superior.';

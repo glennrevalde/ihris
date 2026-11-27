@@ -69,6 +69,7 @@ return [
     'onboarding'         => ['rec/onboarding.php', 'onboarding'],
     'onboarding_view'    => ['rec/onboarding_view.php', 'onboarding'],
     'onboarding_templates' => ['rec/onboarding_templates.php', 'onboarding_templates'],
+    'approval_ladder'    => ['pis/approvers.php', 'approval_ladder'],     // v40: approval levels and approvers (ladderized approval)
     'emp_documents'      => ['pis/documents.php', 'emp_documents'],       // v38: document tracking (expiring / missing)
     'rpt_recruitment'    => ['reports/recruitment.php', 'rpt_recruitment'],
     'undertime_print'    => ['ams/undertime_print.php', 'auth'],           // v36: own, approver or Undertime Applications (checked on the page)

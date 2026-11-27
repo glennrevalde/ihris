@@ -105,6 +105,7 @@ function perm_defs(): array
         'memo_templates' => ['a' => 'view create edit delete configure', 'def' => 'hr', 'ops' => ['design' => 'configure', 'restore' => 'create', 'toggle' => 'edit']],
         'org_units' => ['a' => $crud, 'def' => 'hr'],
         'leave_applications' => ['a' => 'view create approve reject', 'def' => 'hr', 'ops' => ['file' => 'create']],
+        'approval_ladder' => ['a' => 'view edit', 'def' => 'hr', 'ops' => ['apply' => 'edit', 'reset' => 'edit']],
         'leave_balances' => ['a' => 'view edit generate import', 'def' => 'hr', 'ops' => ['adjust' => 'edit', 'accrue_annual' => 'generate', 'accrue_monthly' => 'generate', 'year_end' => 'generate']],
         'leave_types' => ['a' => $crud, 'def' => 'hr'],
         'eval_cycles' => ['a' => 'view create edit delete generate', 'def' => 'hr', 'ops' => ['generate' => 'generate']],
@@ -525,6 +526,13 @@ function perm_effective(array $u): array
             $role = perm_user_role($u);
             foreach ($role ? perm_role_keys((int)$role['id']) : [] as $k) {
                 $eff[$k] = 'role';
+            }
+            // v40: an employee named as an approver (Employee Masterfile > Approvals) gets the Pending Approvals page,
+            // whatever his role; a Deny override below still removes it
+            if (function_exists('appr_is_approver') && appr_is_approver($u)) {
+                foreach (['approvals.view', 'approvals.approve', 'approvals.reject'] as $k) {
+                    $eff[$k] = $eff[$k] ?? 'role';
+                }
             }
             $cat = perm_catalog();
             foreach (perm_user_overrides($uid) as $k => $effect) {

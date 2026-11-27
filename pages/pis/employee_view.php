@@ -163,6 +163,10 @@ page_header('Employee 201 File', ['back' => url('employees'), 'actions' => $acti
         <dt>Regularized</dt><dd><?= h(fmt_date($e['date_regularized']) ?: '—') ?></dd>
         <dt>Rank / level</dt><dd><?= h($e['rank_level'] ?: '—') ?></dd>
         <dt>Supervisor</dt><dd><?= $sup ? '<a href="' . url('employee_view', ['id' => $sup['id']]) . '">' . h(full_name($sup, false)) . '</a>' : '—' ?></dd>
+        <?php $ladder = appr_ready() ? appr_ladder($id) : []; // v40 ?>
+        <dt>Approvers</dt><dd><?php if (!$ladder): ?><span class="muted">One level: the immediate superior</span><?php else: ?>
+          <ol class="appr-mini"><?php foreach ($ladder as $l): ?><li><span><?= (int)$l['level'] ?></span><?= h($l['name']) ?><small><?= h($l['title']) ?></small></li><?php endforeach; ?></ol>
+          <?php if ($ladder[count($ladder)]['can_bypass']): ?><small class="appr-flag">Bypass of approval allowed</small><?php endif; ?><?php endif; ?></dd>
         <dt>Salary grade</dt><dd><?= salary_restricted($id) ? '<span class="muted">Hidden</span>' : h($e['grade_code'] ? $e['grade_code'] . ($e['salary_step'] ? ' step ' . $e['salary_step'] : '') : '—') ?></dd>
         <?php if ($seeSalary): ?>
         <dt>Basic rate</dt><dd><?= peso($e['basic_rate']) ?> / <?= $e['rate_type'] === 'daily' ? 'day' : 'month' ?></dd>
