@@ -2960,7 +2960,7 @@ body.guest .guest-wrap:has(.careers) { display: block; padding: 0; }
 .appr-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--border); }
 .appr-head strong { color: var(--ink); }
 .appr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: none; }
-.appr-row { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: end; padding: 12px; border: 1px solid var(--border);
+.appr-row { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border: 1px solid var(--border);
   border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-xs); }
 .appr-row[hidden] { display: none; }
 .appr-row .field { margin: 0; }
@@ -3007,3 +3007,24 @@ body.guest .guest-wrap:has(.careers) { display: block; padding: 0; }
 .appr-batch-form .table { min-width: 720px; }
 .appr-batch-form .appr-mini li { flex-wrap: nowrap; }
 .appr-batch-form .appr-mini small { white-space: nowrap; }
+.appr-sup-note { color: var(--muted); }
+.appr-row .appr-no { align-self: start; margin-top: 26px; }
+
+/* ================================================================ v42: searched list cells of the grids, Multi-Location add */
+.lite-grid td.lc .lc-input.lc-find { text-align: left; padding-right: 28px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364708a' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat right 8px center / 14px 14px; }
+.lc-menu { position: fixed; z-index: 1200; max-height: 320px; max-width: min(460px, calc(100vw - 16px)); overflow-y: auto; padding: 4px; background: #fff; border: 1px solid var(--border-strong);
+  border-radius: 12px; box-shadow: 0 18px 40px -12px rgba(12, 21, 51, .35), 0 2px 6px rgba(12, 21, 51, .08); }
+.lc-opt { padding: 7px 10px; border-radius: 7px; font-size: 13.5px; color: var(--text); cursor: pointer; line-height: 1.35; overflow-wrap: anywhere; }
+.lc-opt.is-empty { color: var(--muted); border-bottom: 1px dashed var(--border); border-radius: 7px 7px 0 0; margin-bottom: 2px; }
+.lc-opt.is-sel { font-weight: 650; color: var(--primary-700); }
+.lc-opt.is-active, .lc-opt:hover { background: var(--primary-50); }
+.lc-none { padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
+.multi-trans .add-row .combo { min-width: 300px; max-width: 460px; }
+@media (max-width: 640px) {
+  .lc-menu { max-height: 260px; }
+  .multi-trans .add-row .combo { min-width: 240px; }
+}
+.grid-entry .add-row .combo-input { width: 100%; height: 36px; min-height: 36px; padding: 6px 34px 6px 12px; text-align: left; font-size: 13.5px; font-variant-numeric: normal;
+  background: #fff; border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: var(--shadow-xs); }
+.grid-entry .add-row .combo-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); background: #fff; }
+.combo-list.is-fixed { position: fixed; right: auto; z-index: 1200; }

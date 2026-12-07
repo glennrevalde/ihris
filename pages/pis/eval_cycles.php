@@ -60,7 +60,7 @@ crud_page([
         . (int)val('SELECT COUNT(*) FROM evaluations WHERE cycle_id = ?', [$r['id']]) . ')</a> <button class="btn btn-sm" data-modal-open="genModal" data-field-cycle-id="' . $r['id'] . '">Generate forms</button>',
     'bottom_html' => '<div class="modal" id="genModal"><div class="modal-box"><h2>Generate evaluation forms</h2><form method="post">' . csrf_field()
         . '<input type="hidden" name="_action" value="generate"><input type="hidden" name="cycle_id" value=""><div class="field"><label>Unit (optional)</label><select name="ou">'
-        . options(org_unit_options(), null, 'All active employees') . '</select></div><p class="small muted">Creates one form per employee assigned to the immediate supervisor; KPIs from the previous cycle are copied as a template.</p>'
+        . options(org_unit_options(), null, 'All active employees') . '</select></div><p class="small muted">Creates one form per employee assigned to the Immediate Superior; KPIs from the previous cycle are copied as a template.</p>'
         . '<div class="form-actions"><button class="btn btn-primary">Generate</button><button type="button" class="btn" data-modal-close>Cancel</button></div></form></div></div>',
     'edit_roles' => ['hr'],
 ]);

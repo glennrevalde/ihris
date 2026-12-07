@@ -84,7 +84,7 @@ function ml_fields(): array
         'employee_type' => ['Employee type', 'Employment', 'et.name', 'text'],
         'employee_group' => ['Employee group', 'Employment', 'eg.name', 'text'],
         'class_group' => ['Class group', 'Employment', 'cg.name', 'text'],
-        'supervisor' => ['Immediate supervisor', 'Employment', "CONCAT(sv.last_name, ', ', sv.first_name)", 'text'],
+        'supervisor' => ['Immediate Superior', 'Employment', "CONCAT(sv.last_name, ', ', sv.first_name)", 'text'],
         'status' => ['Status', 'Employment', 'e.status', 'enum'],
         'date_separated' => ['Date separated', 'Employment', 'e.date_separated', 'date'],
         'separation_type' => ['Separation type', 'Employment', 'e.separation_type', 'enum'],

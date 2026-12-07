@@ -15,7 +15,7 @@
  */
 require_once __DIR__ . '/engine/paytrans.php';
 
-const DB_VERSION = 31;
+const DB_VERSION = 32;
 
 function db_version(): int
 {
@@ -1775,10 +1775,24 @@ function migration_v31(): array
     ], 'settings' => [], 'seeds' => [], 'data' => []];
 }
 
+/**
+ * Version 32 (v41): the level of each leave approval step (a leave re-routed to new approvers keeps its level numbers);
+ * employee_approvers.approver_id 0 = the Immediate Superior of the employee (approver level 1 follows his superior).
+ */
+function migration_v32(): array
+{
+    return ['tables' => [], 'columns' => [
+        ['leave_approval_steps', 'level', "TINYINT NULL COMMENT 'v41: approval level of an approver step'"],
+    ], 'modify' => [], 'settings' => [], 'seeds' => [], 'data' => [
+        "UPDATE leave_approval_steps SET level = step_no WHERE approver_role = 'approver' AND level IS NULL",
+        "ALTER TABLE employee_approvers MODIFY COLUMN approver_id INT NOT NULL DEFAULT 0 COMMENT 'Approver (employee); 0 = the Immediate Superior'",
+    ]];
+}
+
 /** Every upgrade step in order: version => definitions. */
 function migrations_all(): array
 {
-    return [2 => 'migration_v2', 3 => 'migration_v3', 4 => 'migration_v4', 5 => 'migration_v5', 6 => 'migration_v6', 7 => 'migration_v7', 8 => 'migration_v8', 9 => 'migration_v9', 10 => 'migration_v10', 11 => 'migration_v11', 12 => 'migration_v12', 13 => 'migration_v13', 14 => 'migration_v14', 15 => 'migration_v15', 16 => 'migration_v16', 17 => 'migration_v17', 18 => 'migration_v18', 19 => 'migration_v19', 20 => 'migration_v20', 21 => 'migration_v21', 22 => 'migration_v22', 23 => 'migration_v23', 24 => 'migration_v24', 25 => 'migration_v25', 26 => 'migration_v26', 27 => 'migration_v27', 28 => 'migration_v28', 29 => 'migration_v29', 30 => 'migration_v30', 31 => 'migration_v31'];
+    return [2 => 'migration_v2', 3 => 'migration_v3', 4 => 'migration_v4', 5 => 'migration_v5', 6 => 'migration_v6', 7 => 'migration_v7', 8 => 'migration_v8', 9 => 'migration_v9', 10 => 'migration_v10', 11 => 'migration_v11', 12 => 'migration_v12', 13 => 'migration_v13', 14 => 'migration_v14', 15 => 'migration_v15', 16 => 'migration_v16', 17 => 'migration_v17', 18 => 'migration_v18', 19 => 'migration_v19', 20 => 'migration_v20', 21 => 'migration_v21', 22 => 'migration_v22', 23 => 'migration_v23', 24 => 'migration_v24', 25 => 'migration_v25', 26 => 'migration_v26', 27 => 'migration_v27', 28 => 'migration_v28', 29 => 'migration_v29', 30 => 'migration_v30', 31 => 'migration_v31', 32 => 'migration_v32'];
 }
 
 function mig_table_exists(string $t): bool
@@ -1959,7 +1973,8 @@ function db_upgrade_sql(int $version = DB_VERSION): string
         '28' => 'Pass Slip Form (Forgot to Swipe / Log) and the customizable form layouts',
         '29' => 'Undertime Form: undertime applications (Approved / Unauthorized undertime)',
         '30' => 'Recruitment and Hiring: vacancies, applicants, applications, interviews, job offers, onboarding; employee document expiry',
-        '31' => 'Ladderized approval of leave, overtime, pass slips and undertime: approval levels and approvers per employee, bypass of approval'][(string)$version] ?? '';
+        '31' => 'Ladderized approval of leave, overtime, pass slips and undertime: approval levels and approvers per employee, bypass of approval',
+        '32' => 'Approval levels: level of each leave step; level 1 = the Immediate Superior'][(string)$version] ?? '';
     $q = fn($v) => $v === null ? 'NULL' : "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], (string)$v) . "'";
     $out = [];
     $out[] = "-- =====================================================================";

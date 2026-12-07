@@ -180,7 +180,7 @@ $cellHtml = function (int $branchId, string $f, float $v) use ($editable) {
         <?php if ($editable): ?>
           <tr class="add-row">
             <td class="txt sticky" colspan="1">
-              <select id="locAdd" class="input-sm" aria-label="Add a company / branch / division">
+              <select id="locAdd" class="input-sm" aria-label="Add a company / branch / division" data-combo data-combo-noun="company / branch / division"><?php /* v42: searched as you type */ ?>
                 <option value="">+ Add a company / branch / division…</option>
                 <?php foreach ($allBranches as $b): if (in_array($b, $shown, true)) continue; ?>
                   <option value="<?= (int)$b['id'] ?>"><?= h($branchLabel($b)) ?></option>
@@ -258,6 +258,7 @@ $cellHtml = function (int $branchId, string $f, float $v) use ($editable) {
       add.closest('tr').parentNode.insertBefore(tr, add.closest('tr'));
       opt.remove();
       add.value = '';
+      add.dispatchEvent(new Event('change'));   // v42: the search box of the list shows the empty choice again
       pick(tr);
       var first = tr.querySelector('input');
       if (first) first.focus();

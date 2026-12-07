@@ -207,7 +207,8 @@ function leave_file(array $data, ?int $existingId = null): array
             insert('leave_approval_steps', [
                 'application_id' => $appId, 'step_no' => $offset + $i + 1, 'approver_role' => $s['role'], 'approver_user_id' => $s['user_id'],
                 'approver_name' => $s['name'], 'approver_email' => $s['email'], 'status' => 'waiting',
-            ] + (array_key_exists('title', $s) ? ['approver_title' => $s['title'] !== '' ? mb_substr($s['title'], 0, 100) : null, 'can_bypass' => (int)$s['can_bypass']] : []));
+            ] + (array_key_exists('title', $s) ? ['approver_title' => $s['title'] !== '' ? mb_substr($s['title'], 0, 100) : null, 'can_bypass' => (int)$s['can_bypass'],
+                'level' => $i + 1] : []));
         }
         update('leave_applications', ['current_step' => $offset + 1], 'id = ?', [$appId]);
         return $appId;

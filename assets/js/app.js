@@ -1362,6 +1362,7 @@
   window.gsLiteSet = set;
   function close(td, cancel) {
     var ed = td.querySelector('.lc-input');
+    if (td.__lcMenu) { td.__lcMenu.remove(); td.__lcMenu = null; }   // v42: the list of a searchable cell
     if (!ed) return;
     if (cancel) {
       td.setAttribute('data-v', ed.getAttribute('data-orig') || '');
@@ -1372,9 +1373,111 @@
     td.tabIndex = 0;
     show(td, td.getAttribute('data-v'));
   }
+  /* v42: a list cell with many choices (company / branch, employee group, department, superior ...) is searched as you
+     type: the cell gets a text box and a list of the matching choices below it; Enter or a click picks one. */
+  function searchable(td) {
+    if (td.hasAttribute('data-search')) return true;
+    if (td.hasAttribute('data-no-search')) return false;
+    return (opts(td) || []).length > 10;
+  }
+  function openFind(td) {
+    var list = opts(td) || [], cur = td.getAttribute('data-v') || '';
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'lc-input lc-find';
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('role', 'combobox');
+    inp.setAttribute('aria-expanded', 'true');
+    inp.setAttribute('aria-label', (td.getAttribute('title') || td.getAttribute('aria-label') || 'Search') + ': type to search');
+    inp.value = cur !== '' ? label(td, cur) : '';
+    inp.placeholder = 'Type to search';
+    inp.setAttribute('data-orig', cur);
+    var menu = document.createElement('div');
+    menu.className = 'lc-menu';
+    menu.setAttribute('role', 'listbox');
+    document.body.appendChild(menu);
+    td.__lcMenu = menu;
+    var shown = [], active = -1, typed = false;
+    var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var place = function () {
+      var r = inp.getBoundingClientRect(), h = Math.min(320, menu.scrollHeight || 320);
+      var below = window.innerHeight - r.bottom;
+      menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 280) - 8)) + 'px';
+      menu.style.minWidth = Math.max(r.width, 280) + 'px';
+      if (below < h + 12 && r.top > below) { menu.style.top = ''; menu.style.bottom = (window.innerHeight - r.top + 4) + 'px'; }
+      else { menu.style.bottom = ''; menu.style.top = (r.bottom + 4) + 'px'; }
+    };
+    var mark = function () {
+      Array.prototype.forEach.call(menu.querySelectorAll('.lc-opt'), function (el, k) { el.classList.toggle('is-active', k === active); });
+      var a = menu.querySelector('.lc-opt.is-active');
+      if (a) { var top = a.offsetTop, bot = top + a.offsetHeight; if (top < menu.scrollTop) menu.scrollTop = top; else if (bot > menu.scrollTop + menu.clientHeight) menu.scrollTop = bot - menu.clientHeight; }
+    };
+    var render = function () {
+      var q = typed ? inp.value.trim() : '';
+      shown = [];
+      var html = '', more = 0;
+      list.forEach(function (o) {
+        if (q !== '' && (String(o[0]) === '' || !(window.ihrisMatch ? window.ihrisMatch(o[1], q) : String(o[1]).toLowerCase().indexOf(q.toLowerCase()) >= 0))) return;
+        if (shown.length >= 200) { more++; return; }
+        shown.push(o);
+        html += '<div class="lc-opt' + (String(o[0]) === '' ? ' is-empty' : '') + (String(o[0]) === cur ? ' is-sel' : '') + '" role="option" data-k="' + (shown.length - 1) + '">' + esc(o[1]) + '</div>';
+      });
+      if (!shown.length) html = '<div class="lc-none">Nothing matches "' + esc(q) + '"</div>';
+      if (more) html += '<div class="lc-none">' + more + ' more: keep typing to narrow the list</div>';
+      menu.innerHTML = html;
+      active = -1;
+      for (var k = 0; k < shown.length; k++) { if (String(shown[k][0]) === cur && q === '') { active = k; break; } }
+      if (active < 0 && q !== '' && shown.length) active = 0;
+      mark();
+      place();
+    };
+    var pick = function (o, then) {
+      var v = String(o[0]);
+      if (td.getAttribute('data-v') !== v) {
+        td.setAttribute('data-v', v);
+        changed(td);
+        var tr = td.closest('tr'); if (tr) tr.classList.add('dirty');
+      }
+      inp.setAttribute('data-done', '1');
+      close(td, false);
+      td.dispatchEvent(new Event('input', { bubbles: true }));
+      if (then === 'down') move(td, 'down'); else { td.setAttribute('data-noopen', '1'); td.focus(); }
+    };
+    inp.addEventListener('input', function () { typed = true; render(); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopPropagation();
+        if (!shown.length) return;
+        active = e.key === 'ArrowDown' ? Math.min(shown.length - 1, active + 1) : Math.max(0, active - 1);
+        mark();
+      } else if (e.key === 'Enter') {
+        e.preventDefault(); e.stopPropagation();
+        if (active >= 0 && shown[active]) pick(shown[active], 'down'); else { close(td, false); move(td, 'down'); }
+      } else if (e.key === 'Tab') {
+        if (typed && active >= 0 && shown[active]) { var o = shown[active]; if (td.getAttribute('data-v') !== String(o[0])) { td.setAttribute('data-v', String(o[0])); changed(td); var tr = td.closest('tr'); if (tr) tr.classList.add('dirty'); td.dispatchEvent(new Event('input', { bubbles: true })); } }
+      }
+    });
+    menu.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      var el = e.target.closest('.lc-opt');
+      if (el) pick(shown[parseInt(el.getAttribute('data-k'), 10)]);
+    });
+    var onScroll = function (e) { if (!td.__lcMenu) { window.removeEventListener('scroll', onScroll, true); return; } if (!menu.contains(e.target)) place(); };
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', place);
+    td.tabIndex = -1;
+    td.textContent = '';
+    td.classList.add('editing');
+    td.appendChild(inp);
+    inp.addEventListener('blur', function () { if (!inp.hasAttribute('data-done')) close(td, false); });
+    inp.focus();
+    try { inp.select(); } catch (err) {}
+    render();
+  }
   function open(td) {
     if (td.querySelector('.lc-input') || td.hasAttribute('data-ro')) return;
     var t = type(td), ed;
+    if (t === 'select' && searchable(td)) { openFind(td); return; }
     if (t === 'select') {
       ed = document.createElement('select');
       (opts(td) || []).forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; ed.appendChild(op); });
@@ -1855,7 +1958,31 @@
       inp.setAttribute('aria-expanded', 'true');
       var r = wrap.getBoundingClientRect();
       wrap.classList.toggle('drop-up', window.innerHeight - r.bottom < 240 && r.top > 300);
+      place();
     };
+    // v42: inside a scrolling frame (a grid, a table) the list would be cut off: it is then placed over the page
+    var clipped = function () {
+      for (var el = wrap.parentElement; el && el !== document.body; el = el.parentElement) {
+        var cs = getComputedStyle(el);
+        if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') return true;
+      }
+      return false;
+    };
+    var place = function () {
+      if (!clipped()) {
+        if (list.parentNode !== wrap) wrap.insertBefore(list, sel);
+        list.classList.remove('is-fixed'); list.style.left = list.style.top = list.style.bottom = list.style.width = ''; return;
+      }
+      var r = wrap.getBoundingClientRect();
+      if (list.parentNode !== document.body) document.body.appendChild(list);   // above the sticky cells of the grid
+      list.classList.add('is-fixed');
+      list.style.left = r.left + 'px';
+      list.style.width = Math.max(r.width, 260) + 'px';
+      if (wrap.classList.contains('drop-up')) { list.style.top = 'auto'; list.style.bottom = (window.innerHeight - r.top + 4) + 'px'; }
+      else { list.style.bottom = 'auto'; list.style.top = (r.bottom + 4) + 'px'; }
+    };
+    window.addEventListener('scroll', function (e) { if (open && !list.contains(e.target)) place(); }, true);
+    window.addEventListener('resize', function () { if (open) place(); });
     var hide = function (revert) {
       list.hidden = true;
       open = false;
@@ -1899,7 +2026,7 @@
     sel.addEventListener('change', function () { if (!open) showValue(); });
     sel.addEventListener('invalid', function () { wrap.classList.add('is-invalid'); setTimeout(function () { inp.focus(); }, 0); });
     sel.addEventListener('live:updated', showValue);
-    document.addEventListener('mousedown', function (e) { if (open && !wrap.contains(e.target)) hide(true); });
+    document.addEventListener('mousedown', function (e) { if (open && !wrap.contains(e.target) && !list.contains(e.target)) hide(true); });
     showValue();
   }
 
@@ -2830,11 +2957,32 @@
   };
   lv.addEventListener('input', sync);
   lv.addEventListener('change', sync);
+  // v41: the position of the approver comes from the PIS (typed when the PIS has none)
+  var fillTitle = function (sel) {
+    var row = sel.closest('[data-appr-row]'), t = row && row.querySelector('[data-appr-title]');
+    if (!t) return;
+    var p = pos[sel.value] || '';
+    t.value = p;
+    t.placeholder = p ? p : 'Type the position';
+    var help = t.parentNode.querySelector('.help');
+    if (help) help.textContent = p ? 'From the PIS' : (sel.value ? 'Not in the PIS: type the position' : 'From the PIS when available, otherwise typed');
+  };
   box.addEventListener('change', function (e) {
     var sel = e.target.closest && e.target.closest('[data-appr-who]');
-    if (!sel) return;
-    var t = sel.closest('[data-appr-row]').querySelector('[data-appr-title]');
-    if (t) t.placeholder = pos[sel.value] || 'e.g. Department Manager';
+    if (sel) fillTitle(sel);
   });
+  // v41: approver level 1 is the Immediate Superior: it follows the Immediate Superior field of the form
+  var supSel = box.hasAttribute('data-appr-batch') ? null : document.querySelector('select[name=supervisor_id]');
+  var lv1 = box.querySelector('[data-appr-row="1"] [data-appr-who]');
+  if (supSel && lv1) {
+    var prev = supSel.value;
+    supSel.addEventListener('change', function () {
+      if (lv1.value === '' || lv1.value === prev) {
+        lv1.value = supSel.value;
+        lv1.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      prev = supSel.value;
+    });
+  }
   sync();
 })();

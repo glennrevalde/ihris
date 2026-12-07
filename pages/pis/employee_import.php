@@ -35,7 +35,7 @@ const EMP_IMPORT_COLUMNS = [
     'position'           => ['Position title (blank = name of the Job code)', 'Sales Associate', true],
     'rank_level'         => ['Rank / level', 'Rank-and-file', false],
     'org_unit'           => ['Organizational unit CODE (or exact name)', 'SALES', false],
-    'supervisor_no'      => ['Employee No. of the immediate supervisor', 'EMP-0005', false],
+    'supervisor_no'      => ['Employee No. of the Immediate Superior', 'EMP-0005', false],
     'branch'             => ['Company / branch short CODE (employer of record)', 'HO', true],
     'job'                => ['Job Table code', '1400', false],
     'employee_group'     => ['Employee Group code', '01', false],

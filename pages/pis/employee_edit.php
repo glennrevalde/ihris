@@ -43,7 +43,7 @@ if (is_post()) {
     $errors = employee_validate($d, $id);
     // v40: approval levels and approvers (ladderized approval of leave, overtime, pass slips and undertime)
     [$apprLevels, $apprRows, $apprBypass] = appr_from_post();
-    $errors = array_merge($errors, appr_ready() ? appr_ladder_save((int)$id, $apprLevels, $apprRows, $apprBypass, true) : []);
+    $errors = array_merge($errors, appr_ready() ? appr_ladder_save((int)$id, $apprLevels, $apprRows, $apprBypass, true, (int)$d['supervisor_id']) : []);
     if (!scope_fits($d)) {   // the company / branch and department must stay inside the user's assignment
         $errors[] = 'The company / branch or the department is outside your assignment (System, User Access & Permissions).';
     }
@@ -73,7 +73,7 @@ if (is_post()) {
         $res = employee_create($d, ['create_account' => (bool)post('create_account'), 'temp_password' => post('temp_password'), 'via' => 'form']);
         employee_save_background((int)$res['id'], $_POST);
         if (appr_ready()) {
-            appr_ladder_save((int)$res['id'], $apprLevels, $apprRows, $apprBypass);
+            appr_ladder_save((int)$res['id'], $apprLevels, $apprRows, $apprBypass, false, (int)$d['supervisor_id']);
         }
         foreach (employee_bio_ids_save((int)$res['id'], (string)post('bio_ids_other', '')) as $m) {
             flash('warning', $m);   // v24: Other biometric IDs
@@ -102,7 +102,10 @@ if (is_post()) {
     $bgOld = employee_background($id);
     employee_save_background($id, $_POST);
     if (appr_ready()) {
-        appr_ladder_save($id, $apprLevels, $apprRows, $apprBypass);
+        appr_ladder_save($id, $apprLevels, $apprRows, $apprBypass, false, (int)$d['supervisor_id']);
+        if (!empty($GLOBALS['appr_rerouted'])) {
+            flash('info', $GLOBALS['appr_rerouted'] . ' pending request(s) of the employee now follow the approvers as set (the approver who has to act was notified).');
+        }
     }
     foreach (employee_bio_ids_save($id, (string)post('bio_ids_other', '')) as $m) {
         flash('warning', $m);   // v24: Other biometric IDs
@@ -253,7 +256,7 @@ page_header($isNew ? 'New Employee' : 'Edit Employee — ' . full_name($emp, fal
     <?= $F('position', ['label' => 'Position', 'required' => true]) ?>
     <?= $F('rank_level', ['label' => 'Rank / level', 'help' => 'e.g. Rank-and-file, Supervisory, Managerial']) ?>
     <?= $F('org_unit_id', ['label' => 'Organizational unit', 'type' => 'select', 'options' => org_unit_options()]) ?>
-    <?= $F('supervisor_id', ['label' => 'Immediate supervisor', 'type' => 'select', 'options' => employee_options(true, $id ? 'id <> ' . $id : null)]) ?>
+    <?= $F('supervisor_id', ['label' => 'Immediate Superior', 'type' => 'select', 'options' => employee_options(true, $id ? 'id <> ' . $id : null)]) ?>
     <?= $F('default_branch_id', ['label' => 'Company / branch (employer)', 'type' => 'select', 'options' => branch_options(), 'required' => true, 'help' => 'Statutory deductions & remittances are logged here.']) ?>
     <?= $F('job_id', ['label' => 'Job', 'type' => 'select', 'options' => lookup_options('jobs'), 'help' => 'Job table; fills the position when blank.']) ?>
     <?php // an inactive group stays on the employee who already has it (it is no longer offered to the others)
@@ -283,7 +286,7 @@ page_header($isNew ? 'New Employee' : 'Edit Employee — ' . full_name($emp, fal
           $apBy = $emp ? (bool)$emp['approval_bypass'] : false;
       } ?>
   <div class="form-section">Approvals: leave, overtime, pass slips and undertime</div>
-  <?= appr_fields_html($apLv, $apRows, $apBy, $id ?: null) ?>
+  <?= appr_fields_html($apLv, $apRows, $apBy, $id ?: null, !empty($v['supervisor_id']) ? (int)$v['supervisor_id'] : null) ?>
   <?php endif; ?>
 
   <div class="form-section">Compensation</div>

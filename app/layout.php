@@ -340,7 +340,7 @@ function page_header(string $title, array $opt = []): void
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="<?= h($appName) ?>">
-<link rel="stylesheet" href="assets/css/app.css?v=48">
+<link rel="stylesheet" href="assets/css/app.css?v=50">
 </head>
 <body class="<?= $u ? 'has-sidebar' : 'guest' ?>" data-app-name="<?= h($appName) ?>">
 <?php if ($u): ?>
@@ -465,7 +465,7 @@ function page_footer(): void
 <?php else: ?>
 </div>
 <?php endif; ?>
-<script src="assets/js/app.js?v=44"></script>
+<script src="assets/js/app.js?v=46"></script>
 <script src="assets/js/pdf.js?v=33"></script>
 </body>
 </html>
@@ -481,7 +481,7 @@ function print_header(string $title, bool $landscape = false, string $size = '')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($title) ?></title>
-<link rel="stylesheet" href="assets/css/app.css?v=48">
+<link rel="stylesheet" href="assets/css/app.css?v=50">
 <?php if ($landscape): ?><style>@page { size: <?= $size === 'legal' ? 'legal ' : '' ?>landscape; }</style><?php endif; ?>
 </head>
 <body class="print-body">

@@ -267,7 +267,7 @@ return [
     'Basic Salary (Personnel (PIS)) has its own View and Edit: without View the basic rate is hidden on the Employee Masterfile list and export, the 201 file (basic and equivalent rates, rate history, Compensation tab), the edit form, the 201 File Masterlisting, the employee import and the audit trail details; without Edit the rate cannot be changed, the rest of the employee can.',
 ],
 'tips' => [
-    'A supervisor is recognised in two ways: as the immediate supervisor on the employee record, and as the head of an organizational unit. Both route approvals to them.',
+    'A supervisor is recognised in two ways: as the Immediate Superior on the employee record, and as the head of an organizational unit. Both route approvals to them.',
     'Start a new role from the permissions of an existing one with Start from the permissions of, then add or remove what differs.',
 ],
 'related' => ['role_management', 'users', 'user_access', 'approvals'],
@@ -543,7 +543,7 @@ return [
 'purpose' => 'Overtime is paid only up to the hours that were authorized. This screen is how an employee asks for that authorization and checks it afterwards.',
 'steps' => [
     'Enter the date, the number of hours and the work to be done, then press Submit.',
-    'The request is emailed to your immediate supervisor, who decides on it in Pending Approvals.',
+    'The request is emailed to your Immediate Superior, who decides on it in Pending Approvals.',
     'The History table shows what you asked for next to the Logged column, which is the overtime your punches actually produced on that day.',
 ],
 'fields' => [
@@ -557,7 +557,7 @@ return [
     'Very short unauthorized overtime, below the minimum overtime setting, is dropped without a flag.',
 ],
 'tips' => [
-    'If your employee record has no immediate supervisor, or that supervisor has no email address, the request is still saved but nobody is notified. Follow it up in person.',
+    'If your employee record has no Immediate Superior, or that supervisor has no email address, the request is still saved but nobody is notified. Follow it up in person.',
     'Asking for authorization after the fact still works. HR can also authorize overtime directly on the daily time record.',
 ],
 'related' => ['ot_requests', 'approvals', 'dtr_edit', 'my_pass_slips'],
@@ -946,6 +946,7 @@ return [
     'Yes / No fields (minimum wage earner, solo parent, exempt from time-keeping) are a Yes / No choice. A new employee type also sets the days-per-year factor of the type, as on the employee form; the company / branch and department must stay within your assignment.',
 ],
 'tips' => [
+    'Long lists (Company / branch, Employee group, Department, Immediate Superior, Job, Shift ...) are searched as you type: click the cell, type part of the name or code, then press Enter or click the choice. Esc keeps the old value.',
     'The Shift column lists each shift with its time coverage (every log of the day) and its rest days, not its description.',
 ],
 'related' => ['employees', 'employee_edit', 'employee_import'],
@@ -1131,16 +1132,17 @@ return [
 'purpose' => 'Depending on the rank and position of the employee, his requests are approved by one, two, three or more approvers, level after level. By default an employee has one level: his immediate superior (then the department head or HR) approves as before.',
 'steps' => [
     'One employee: Personnel > Employee Masterfile > Edit, section Approvals. Give the Approval levels (1 to 5).',
-    'Name the approver of each level and, when it differs from his own position, the Position as approver (for example Department Manager). Level 1 acts first; the highest level last.',
+    'Level 1 is the Immediate Superior of the employee: his name and his position in the PIS are filled in by themselves, and follow a change of Immediate Superior. Choose another approver only when someone else signs first.',
+    'Name the approver of level 2, 3 and so on. The Position as approver comes from the PIS when the approver has one; otherwise type it (for example President). Level 1 acts first; the highest level last.',
     'Tick Allow bypass of approval when the highest approver may approve at once, without waiting for the lower levels.',
-    'Many employees: open Approval Levels & Approvers, filter by company / branch, department, employee group, rank category or position, tick the employees, set the levels, approvers and bypass below the list and press Apply to the ticked employees.',
+    'Many employees: open Approval Levels & Approvers, filter by company / branch, department, employee group, rank category or position, tick the employees, set the levels, approvers and bypass below the list and press Apply to the ticked employees. Level 1 left blank = each employee\'s own Immediate Superior.',
     'Back to the immediate superior removes the approvers of the ticked employees.',
 ],
 'rules' => [
-    'With 2 or more levels, every level needs an approver; the same person cannot be named twice, and nobody approves his own requests.',
+    'With 2 or more levels, every level needs an approver (level 1: the Immediate Superior, so set him first); the same person cannot be named twice, and nobody approves his own requests.',
     'With one level and no approver named, the immediate superior approves (as before); the leave follows the approval chain of its leave type.',
     'Once approvers are named, they replace the supervisor / department head / HR chain for the leave too.',
-    'Every request keeps the levels it was filed with; changing the approvers affects the requests filed afterwards.',
+    'Saving the approvers (or a new Immediate Superior) re-routes the requests still pending: the levels already approved stay approved and the open ones follow the new approvers. A leave filed with "Supervisor, then HR" whose supervisor already approved goes to the level 2 approver instead of HR. The approver who now has to act is e-mailed.',
     'An approver who is not a supervisor gets the Pending Approvals page by himself.',
     'Each decision is in the history of the request (who, when, remarks) and in the audit trail; the employee is e-mailed when the request is decided.',
 ],
@@ -1381,7 +1383,7 @@ return [
     ['Status', 'Open or Closed. Employees can only complete a self-assessment while the cycle is open.'],
 ],
 'buttons' => [
-    ['Generate forms', 'Creates one evaluation form per active employee, assigned to their immediate supervisor. The KPI names, weights, targets and direction from the previous cycle are copied as a template.'],
+    ['Generate forms', 'Creates one evaluation form per active employee, assigned to their Immediate Superior. The KPI names, weights, targets and direction from the previous cycle are copied as a template.'],
     ['Evaluations', 'Opens the evaluation list filtered to that cycle.'],
 ],
 'rules' => [
@@ -2560,7 +2562,7 @@ return [
 'purpose' => 'The signed copy of an attendance record, on the company letterhead of the employee branch.',
 'outputs' => [
     'A row per calendar day with the date, day type, branch, in, break, out, regular hours, late, undertime, overtime, night differential and remarks, then a totals row.',
-    'The certification that the record is a true and correct report of the hours worked, recorded daily at the time of arrival and departure, with signature lines for the employee and the immediate supervisor.',
+    'The certification that the record is a true and correct report of the hours worked, recorded daily at the time of arrival and departure, with signature lines for the employee and the Immediate Superior.',
 ],
 'rules' => [
     'An employee can print only their own record, and a supervisor only that of someone they manage. HR and payroll can print anybody.',
@@ -2863,6 +2865,9 @@ return [
     'Saving replaces the location rows and overwrites the transaction totals with their sum, and marks the transaction manual.',
     'The deduction source can be set only once the employee has a transaction for the period, and it survives a re-summary of the period.',
     'The result is one payslip per location plus the consolidated payslip, and a line per location in the cost allocation. The payslip of the deduction source shows the deductions and its net pay; the other location payslips are paid in full.',
+],
+'tips' => [
+    '+ Add a company / branch / division is searched as you type: type part of the code or name (for example BASAK) and press Enter or click it. It is the same screen from Attendance Summary Entry I and II and from Payroll Transaction I and II.',
 ],
 'related' => ['pay_trans', 'rpt_branch', 'payslip', 'branches'],
 ],

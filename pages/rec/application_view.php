@@ -372,7 +372,7 @@ $jobs = pairs('SELECT id, name FROM jobs WHERE is_active = 1 ORDER BY name');
             <div class="field"><label>Employee No.</label><input name="employee_no" value="<?= h(next_employee_no()) ?>" maxlength="20" required></div>
             <div class="field"><label>Pay group</label><select name="pay_group_id" required><?= options(pay_group_options(), null, '— select —') ?></select></div>
             <div class="field"><label>Shift</label><select name="shift_id"><?= options(pairs("SELECT id, CONCAT(code, ' — ', name) FROM shifts WHERE is_active = 1 ORDER BY code"), null, '— default —') ?></select></div>
-            <div class="field"><label>Immediate superior</label><select name="supervisor_id" data-combo><?= options(employee_options(), null, '— none —') ?></select></div>
+            <div class="field"><label>Immediate Superior</label><select name="supervisor_id" data-combo><?= options(employee_options(), null, '— none —') ?></select></div>
             <div class="field"><label>Employee type</label><select name="employee_type_id"><?= options(pairs('SELECT id, name FROM emp_types WHERE is_active = 1 ORDER BY name'), null, '— select —') ?></select></div>
             <div class="field"><label>Employee group</label><select name="employee_group_id"><?= options(emp_group_options(), null, '— select —') ?></select></div>
             <label class="check"><input type="checkbox" name="copy_documents" value="1" checked> Copy the applicant's documents to the 201 file</label>

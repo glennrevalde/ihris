@@ -27,7 +27,7 @@ const PASS_SLIP_INFO_SOURCES = [
     'status' => 'Status', 'blank' => 'Blank line (filled by hand)',
 ];
 const PASS_SLIP_SIGN_SOURCES = ['blank' => 'Blank (signed by hand)', 'employee' => 'Employee', 'approver' => 'Approver of the slip',
-    'supervisor' => 'Immediate superior', 'level1' => 'Approver, level 1', 'level2' => 'Approver, level 2', 'level3' => 'Approver, level 3',
+    'supervisor' => 'Immediate Superior', 'level1' => 'Approver, level 1', 'level2' => 'Approver, level 2', 'level3' => 'Approver, level 3',
     'level4' => 'Approver, level 4', 'level5' => 'Approver, level 5', 'text' => 'Fixed name (type below)'];
 
 /* ============================================================================ layout */

@@ -51,5 +51,5 @@ echo company_letterhead(row('SELECT * FROM branches WHERE id = ?', [$e['default_
   <tfoot><tr><td colspan="6">Totals</td><td class="num"><?= number_format($t['reg'] / 60, 2) ?></td><td class="num"><?= $t['late'] ?></td><td class="num"><?= $t['ut'] ?></td><td class="num"><?= number_format($t['ot'] / 60, 2) ?></td><td class="num"><?= number_format($t['nd'] / 60, 2) ?></td><td></td></tr></tfoot>
 </table>
 <p class="small">I certify on my honor that the above is a true and correct report of the hours of work performed, record of which was made daily at the time of arrival and departure.</p>
-<div class="sig-row"><div class="sig"><div class="line"><?= h(full_name($e, false)) ?></div><small>Employee</small></div><div class="sig"><div class="line">&nbsp;</div><small>Verified by immediate supervisor</small></div></div>
+<div class="sig-row"><div class="sig"><div class="line"><?= h(full_name($e, false)) ?></div><small>Employee</small></div><div class="sig"><div class="line">&nbsp;</div><small>Verified by Immediate Superior</small></div></div>
 <?php print_footer();

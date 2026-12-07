@@ -2,7 +2,7 @@
 --  G-SMaRT HRIS : Integrated Human Resource Information System
 --  Database (clean install: tables + reference data + admin account)
 --  Target: MySQL 5.5.3 or newer (also MySQL 5.6 / 5.7 / 8.x, MariaDB 5.5+)
---  Generated: 2026-11-27 15:27 (database version 31: Recruitment & Onboarding, ladderized approval)
+--  Generated: 2026-11-27 23:36 (database version 32: Recruitment & Onboarding, ladderized approval)
 --
 --  HOW TO IMPORT
 --   phpMyAdmin : Import tab > choose this file > Go
@@ -784,7 +784,7 @@ CREATE TABLE `employee_approvers` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `employee_id` int(11) NOT NULL COMMENT 'The employee whose requests are approved',
   `level` tinyint(4) NOT NULL COMMENT '1 = first approver, up to the highest level',
-  `approver_id` int(11) NOT NULL COMMENT 'Approver (employee)',
+  `approver_id` int(11) NOT NULL DEFAULT 0 COMMENT 'Approver (employee); 0 = the Immediate Superior',
   `title` varchar(100) DEFAULT NULL COMMENT 'Position the approver signs as (blank = his position)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_emp_level` (`employee_id`,`level`),
@@ -1706,6 +1706,7 @@ CREATE TABLE `leave_approval_steps` (
   `approver_title` varchar(100) DEFAULT NULL COMMENT 'v40: position of the approver (ladder)',
   `can_bypass` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'v40: highest level with Allow bypass of approval',
   `acted_by` int(11) DEFAULT NULL COMMENT 'v40: user who acted (the approver, or HR on his behalf)',
+  `level` tinyint(4) DEFAULT NULL COMMENT 'v41: approval level of an approver step',
   PRIMARY KEY (`id`),
   UNIQUE KEY `token` (`token`),
   KEY `fk_las_app` (`application_id`),
@@ -3926,7 +3927,7 @@ INSERT INTO `settings` VALUES
 ('company_address','Makati City, Metro Manila','Company address','general','text',NULL,2),
 ('company_name','Sample Holdings Corporation','Company name','general','text',NULL,1),
 ('company_tin','000-000-000-000','Company TIN','general','text',NULL,3),
-('db_version','31','Database version','system','hidden',NULL,0),
+('db_version','32','Database version','system','hidden',NULL,0),
 ('default_conversion_factor','26','Monthly - daily conversion factor (default)','payroll_params','number',NULL,1),
 ('default_days_per_year','261','Default days-per-year factor','payroll','number','261 (5-day week), 313 (6-day week), 365 (paid rest days).',2),
 ('de_minimis_leave_days','12','Non-taxable monetized unused VL (days/year)','payroll','number','RR 29-2025.',9),
@@ -4294,7 +4295,7 @@ CREATE TABLE `users` (
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `users` VALUES
-(1,'admin','$2y$12$eJWqe8IXj4M2e1NaOLAhjewDaAbVyCrzNounwmkVIOGAYp/u38Cz6','System Administrator',NULL,'admin',NULL,1,1,NULL,'2026-11-23 05:21:36',NULL,NULL,NULL,NULL,NULL,NULL,0,0,1,NULL,1,1);
+(1,'admin','$2y$12$eJWqe8IXj4M2e1NaOLAhjewDaAbVyCrzNounwmkVIOGAYp/u38Cz6','System Administrator',NULL,'admin',NULL,1,1,NULL,'2026-11-22 21:21:36',NULL,NULL,NULL,NULL,NULL,NULL,0,0,1,NULL,1,1);
 
 SET UNIQUE_CHECKS = 1;
 SET FOREIGN_KEY_CHECKS = 1;

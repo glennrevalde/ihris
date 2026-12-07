@@ -162,7 +162,7 @@ page_header('Employee 201 File', ['back' => url('employees'), 'actions' => $acti
         <dt>Date hired</dt><dd><?= h(fmt_date($e['date_hired'])) ?> (<?= number_format(years_of_service($e['date_hired']), 1) ?> yrs service)</dd>
         <dt>Regularized</dt><dd><?= h(fmt_date($e['date_regularized']) ?: '—') ?></dd>
         <dt>Rank / level</dt><dd><?= h($e['rank_level'] ?: '—') ?></dd>
-        <dt>Supervisor</dt><dd><?= $sup ? '<a href="' . url('employee_view', ['id' => $sup['id']]) . '">' . h(full_name($sup, false)) . '</a>' : '—' ?></dd>
+        <dt>Immediate Superior</dt><dd><?= $sup ? '<a href="' . url('employee_view', ['id' => $sup['id']]) . '">' . h(full_name($sup, false)) . '</a>' : '—' ?></dd>
         <?php $ladder = appr_ready() ? appr_ladder($id) : []; // v40 ?>
         <dt>Approvers</dt><dd><?php if (!$ladder): ?><span class="muted">One level: the immediate superior</span><?php else: ?>
           <ol class="appr-mini"><?php foreach ($ladder as $l): ?><li><span><?= (int)$l['level'] ?></span><?= h($l['name']) ?><small><?= h($l['title']) ?></small></li><?php endforeach; ?></ol>

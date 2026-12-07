@@ -23,7 +23,8 @@ if (is_post() && $canEdit) {
         foreach ($ids as $id) {
             appr_ladder_save($id, 1, [], false);
         }
-        flash('success', count($ids) . ' employee(s) back to one approval level: the immediate superior approves.');
+        flash('success', count($ids) . ' employee(s) back to one approval level: the Immediate Superior approves.'
+            . (!empty($GLOBALS['appr_rerouted']) ? ' ' . $GLOBALS['appr_rerouted'] . ' pending request(s) re-routed.' : ''));
         redirect('approval_ladder', $keep);
     }
     [$levels, $rows, $bypass] = appr_from_post();
@@ -39,7 +40,8 @@ if (is_post() && $canEdit) {
         }
     }
     if ($done) {
-        flash('success', $done . ' employee(s) now have ' . $levels . ' approval level(s)' . ($bypass && $levels > 1 ? ', with bypass of approval' : '') . '.');
+        flash('success', $done . ' employee(s) now have ' . $levels . ' approval level(s)' . ($bypass && $levels > 1 ? ', with bypass of approval' : '') . '.'
+            . (!empty($GLOBALS['appr_rerouted']) ? ' ' . $GLOBALS['appr_rerouted'] . ' pending request(s) now follow the new approvers.' : ''));
     }
     foreach (array_slice($err, 0, 10) as $m) {
         flash('error', $m);
@@ -76,7 +78,9 @@ $list = rows('SELECT e.id, e.employee_no, e.last_name, e.first_name, e.middle_na
               WHERE ' . implode(' AND ', $where) . user_scope_sql('e') . ' ORDER BY e.last_name, e.first_name LIMIT 1000', $params);
 $ladders = [];
 if ($list) {
-    foreach (rows('SELECT ea.*, a.last_name, a.first_name, a.middle_name, a.suffix, a.position FROM employee_approvers ea JOIN employees a ON a.id = ea.approver_id
+    // approver 0 = the Immediate Superior of the employee
+    foreach (rows('SELECT ea.*, a.last_name, a.first_name, a.middle_name, a.suffix, a.position FROM employee_approvers ea JOIN employees x ON x.id = ea.employee_id
+                   JOIN employees a ON a.id = IF(ea.approver_id = 0, x.supervisor_id, ea.approver_id)
                    WHERE ea.employee_id IN (' . implode(',', array_map(fn($r) => (int)$r['id'], $list)) . ') ORDER BY ea.level') as $r) {
         $ladders[(int)$r['employee_id']][(int)$r['level']] = $r;
     }
@@ -89,7 +93,7 @@ page_header('Approval Levels & Approvers', ['subtitle' => 'Who approves the leav
 <div class="stats">
   <?= stat_card('Employees listed', (string)count($list)) ?>
   <?= stat_card('With approvers', (string)$withLadder, 'ladderized approval') ?>
-  <?= stat_card('Immediate superior only', (string)(count($list) - $withLadder), 'one approval level') ?>
+  <?= stat_card('Immediate Superior only', (string)(count($list) - $withLadder), 'one approval level') ?>
 </div>
 <form class="card filters" method="get"><input type="hidden" name="p" value="approval_ladder">
   <label class="grow">Find<input type="search" name="q" value="<?= h($f['q']) ?>" placeholder="Name, employee no., position or rank" autocomplete="off"></label>
@@ -97,7 +101,7 @@ page_header('Approval Levels & Approvers', ['subtitle' => 'Who approves the leav
   <?= multi_pick('org_unit_id', 'Department', org_unit_options(), $f['org_unit_id'], 'All departments') ?>
   <?= multi_pick('employee_group_id', 'Employee group', emp_group_options(), $f['employee_group_id'], 'All groups') ?>
   <label>Rank category<select name="rank_category_id"><?= options(lookup_options('rank_categories'), $f['rank_category_id'], 'All ranks') ?></select></label>
-  <label>Approvers<select name="has"><?= options(['yes' => 'With approvers', 'no' => 'Immediate superior only'], $f['has'] ?: null, 'All') ?></select></label>
+  <label>Approvers<select name="has"><?= options(['yes' => 'With approvers', 'no' => 'Immediate Superior only'], $f['has'] ?: null, 'All') ?></select></label>
   <button class="btn btn-primary">Apply</button>
 </form>
 <form method="post" class="appr-batch-form"><?= csrf_field() ?>
@@ -110,15 +114,15 @@ page_header('Approval Levels & Approvers', ['subtitle' => 'Who approves the leav
         <td><a href="<?= h(url('employee_edit', ['id' => $r['id']])) ?>"><?= h(full_name($r)) ?></a><small class="d-block muted"><?= h($r['employee_no']) ?><?= $r['unit_name'] ? ', ' . h($r['unit_name']) : '' ?></small></td>
         <td><?= h((string)$r['position']) ?><small class="d-block muted"><?= h(trim(($r['rank_name'] ?? '') . ($r['rank_level'] ? ' ' . $r['rank_level'] : ''))) ?></small></td>
         <td class="num"><?= $lad ? (int)$r['approval_levels'] : 1 ?></td>
-        <td><?php if (!$lad): ?><span class="muted">Immediate superior<?= $r['sup_last'] ? ': ' . h(full_name(['last_name' => $r['sup_last'], 'first_name' => $r['sup_first'], 'middle_name' => $r['sup_middle'], 'suffix' => $r['sup_suffix']], false)) : ' (none set: department head / HR)' ?></span>
-          <?php else: ?><ol class="appr-mini"><?php foreach ($lad as $l => $a): ?><li><span><?= (int)$l ?></span><?= h(full_name($a, false)) ?><small><?= h($a['title'] ?: $a['position']) ?></small></li><?php endforeach; ?></ol>
+        <td><?php if (!$lad): ?><span class="muted">Immediate Superior<?= $r['sup_last'] ? ': ' . h(full_name(['last_name' => $r['sup_last'], 'first_name' => $r['sup_first'], 'middle_name' => $r['sup_middle'], 'suffix' => $r['sup_suffix']], false)) : ' (none set: department head / HR)' ?></span>
+          <?php else: ?><ol class="appr-mini"><?php foreach ($lad as $l => $a): ?><li><span><?= (int)$l ?></span><?= h(full_name($a, false)) ?><small><?= h($a['title'] ?: $a['position']) ?><?= (int)$a['approver_id'] === 0 ? ' (Immediate Superior)' : '' ?></small></li><?php endforeach; ?></ol>
             <?php if ($r['approval_bypass']): ?><small class="appr-flag">Bypass of approval allowed</small><?php endif; ?><?php endif; ?></td></tr>
     <?php endforeach; ?></tbody></table></div>
 </div>
 <?php if ($canEdit): ?>
 <div class="card appr-batch">
   <div class="card-head"><div><h2>Set the approvers of the ticked employees</h2><div class="sub">The same levels and approvers are given to every ticked employee. An employee named as one of his own approvers is skipped.</div></div></div>
-  <?= appr_fields_html((int)$batch['levels'], (array)$batch['rows'], (bool)$batch['bypass']) ?>
+  <?= appr_fields_html((int)$batch['levels'], (array)$batch['rows'], (bool)$batch['bypass'], null, null, true) ?>
   <div class="form-actions">
     <button class="btn btn-primary" name="_action" value="apply">Apply to the ticked employees</button>
     <button class="btn" name="_action" value="reset" data-confirm="Remove the approvers of the ticked employees? Their immediate superior approves again.">Back to the immediate superior</button>

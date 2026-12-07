@@ -6,6 +6,10 @@
  * the employee form (promotions, transfers, salary changes, status changes are recorded).
  */
 
+// v42: the list columns searched as you type when a cell is edited (company / branch, employee group and the other long
+// lists); any other list longer than 10 choices is searched too (app.js, light grid)
+const EMP_BATCH_SEARCHED = ['default_branch_id', 'employee_group_id', 'org_unit_id', 'supervisor_id', 'job_id', 'shift_id', 'location_id', 'pay_group_id'];
+
 /**
  * Columns of the grid (every field of the 201 file that can be typed in a cell; the photo, the separation and the
  * account are kept on the employee form): field => [label, type, options (select), width class, group].
@@ -56,7 +60,7 @@ function emp_batch_columns(): array
         'position' => ['Position', 'text', null, 'w-lg', 'Employment'],
         'rank_level' => ['Rank / level', 'text', null, 'w-md', 'Employment'],
         'job_id' => ['Job', 'select', lookup_options('jobs'), 'w-md', 'Employment'],
-        'supervisor_id' => ['Immediate supervisor', 'select', employee_options(true), 'w-lg', 'Employment'],
+        'supervisor_id' => ['Immediate Superior', 'select', employee_options(true), 'w-lg', 'Employment'],
         // organization
         'default_branch_id' => ['Company / branch', 'select', branch_options(), 'w-lg', 'Organization'],
         'org_unit_id' => ['Department', 'select', org_unit_options(), 'w-lg', 'Organization'],
@@ -325,7 +329,7 @@ page_header('Masterfile Batch Edit', [
                 $isList = $type === 'select' || $type === 'yesno';
                 $shown = $isList ? ($val === '' ? '' : (string)($opts[$val] ?? '#' . $val)) : $val;
                 $lt = $isList ? 'select' : ($type === 'date' ? 'date' : ($type === 'number' ? 'number' : ($type === 'int' ? 'int' : 'text'))); ?>
-              <td class="lc eb-lc <?= h($w) ?><?= $ro ? ' is-ro' : '' ?>"<?= $ro ? ' data-ro="1"' : ' tabindex="0"' ?> data-type="<?= $lt ?>" data-name="<?= h($name) ?>" data-orig="<?= h($val) ?>" data-v="<?= h($val) ?>"<?= $isList ? ' data-opts="ebo-' . h($k) . '"' : '' ?><?= $lt === 'number' || $lt === 'int' ? ' data-keep-zero' : '' ?> title="<?= h($lbl . ' — ' . full_name($e)) ?>"><?= h($shown) ?></td>
+              <td class="lc eb-lc <?= h($w) ?><?= $ro ? ' is-ro' : '' ?>"<?= $ro ? ' data-ro="1"' : ' tabindex="0"' ?> data-type="<?= $lt ?>" data-name="<?= h($name) ?>" data-orig="<?= h($val) ?>" data-v="<?= h($val) ?>"<?= $isList ? ' data-opts="ebo-' . h($k) . '"' : '' ?><?= in_array($k, EMP_BATCH_SEARCHED, true) ? ' data-search' : '' ?><?= $lt === 'number' || $lt === 'int' ? ' data-keep-zero' : '' ?> title="<?= h($lbl . ' — ' . full_name($e)) ?>"><?= h($shown) ?></td>
             <?php endforeach; ?>
           </tr>
         <?php endforeach; ?>

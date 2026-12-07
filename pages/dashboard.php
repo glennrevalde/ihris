@@ -37,7 +37,7 @@ if ($nte['hr'] || $nte['team']):
     $nteRow = function (array $t, bool $hr): string {
         $h = '<div class="todo-item"><div class="todo-main"><div class="todo-who"><strong>' . h(full_name($t)) . '</strong> <small class="muted">' . h($t['employee_no']) . ($t['unit_name'] ? ', ' . h($t['unit_name']) : '') . '</small></div>'
             . '<div class="todo-text"><span class="todo-reason">' . h(nte_reason_text($t)) . '</span> ' . h(nte_todo_text($t)) . '</div>'
-            . ($t['supervisor_name'] ? '<small class="muted">Immediate superior: ' . h($t['supervisor_name']) . '</small>' : '') . '</div><div class="todo-actions">';
+            . ($t['supervisor_name'] ? '<small class="muted">Immediate Superior: ' . h($t['supervisor_name']) . '</small>' : '') . '</div><div class="todo-actions">';
         if ($hr) {
             $h .= '<a class="btn btn-sm btn-primary" href="' . h(nte_case_url($t)) . '">Issue NTE</a>'
                 . '<form method="post" action="' . url('cases') . '" class="todo-dismiss" data-confirm="Dismiss this to-do without an NTE?">' . csrf_field()
