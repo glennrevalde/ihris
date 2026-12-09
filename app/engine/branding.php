@@ -249,6 +249,44 @@ function report_run_branch_ids(int $runId): array
 }
 
 /**
+ * v42: make sure an upload sub-folder (e.g. "branding") of the active company exists and can be written.
+ * Throws a message that names the folder, so the server permission can be fixed.
+ */
+function upload_ensure_dir(string $sub): string
+{
+    $dir = upload_dir() . '/' . $sub;
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+        clearstatcache();
+    }
+    if (!is_dir($dir) || !is_writable($dir)) {
+        throw new RuntimeException('Could not store the logo: the server cannot ' . (is_dir($dir) ? 'write to' : 'create') . ' the folder "' . upload_dir_label($dir) . '". Give the web server user write (modify) permission on the uploads folder and its sub-folders, then upload again.');
+    }
+    return $dir;
+}
+
+/** v42: a folder path shown to the user, relative to the application (uploads/...). */
+function upload_dir_label(string $dir): string
+{
+    $rel = strpos($dir, UPLOAD_DIR) === 0 ? 'uploads' . substr($dir, strlen(UPLOAD_DIR)) : $dir;
+    return str_replace('\\', '/', $rel);
+}
+
+/** v42: a plain message for a PHP upload error code. */
+function upload_error_text(int $code): string
+{
+    $map = [
+        UPLOAD_ERR_INI_SIZE => 'the file is larger than the server allows (upload_max_filesize in php.ini)',
+        UPLOAD_ERR_FORM_SIZE => 'the file is larger than the form allows',
+        UPLOAD_ERR_PARTIAL => 'the file was only partly received; try again',
+        UPLOAD_ERR_NO_TMP_DIR => 'the server has no temporary folder for uploads (upload_tmp_dir in php.ini)',
+        UPLOAD_ERR_CANT_WRITE => 'the server could not write the upload to its temporary folder',
+        UPLOAD_ERR_EXTENSION => 'a PHP extension stopped the upload',
+    ];
+    return 'Upload failed: ' . ($map[$code] ?? 'error code ' . $code) . '.';
+}
+
+/**
  * Save an uploaded logo (resized), replacing the previous one. Returns the stored relative path.
  * v27: $branchId > 0 stores the logo of that company / branch (replacing its previous own logo).
  */
@@ -259,7 +297,7 @@ function report_logo_store(string $field, int $branchId = 0): ?string
         return null;
     }
     if ($f['error'] !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Upload failed (error code ' . $f['error'] . ').');
+        throw new RuntimeException(upload_error_text((int)$f['error']));
     }
     if ($f['size'] > 4 * 1048576) {
         throw new RuntimeException('The logo is too large: up to 4 MB.');
@@ -272,10 +310,7 @@ function report_logo_store(string $field, int $branchId = 0): ?string
     if (!$info || !isset($types[$info[2]])) {
         throw new RuntimeException('Upload a PNG, JPG, GIF or WEBP image.');
     }
-    $dir = upload_dir() . '/branding';
-    if (!is_dir($dir)) {
-        mkdir($dir, 0775, true);
-    }
+    $dir = upload_ensure_dir('branding');
     $name = 'logo_' . ($branchId > 0 ? 'b' . $branchId . '_' : '') . date('YmdHis') . '.' . ($info[2] === IMAGETYPE_JPEG ? 'jpg' : 'png');
     $dest = $dir . '/' . $name;
     $saved = false;
@@ -291,13 +326,14 @@ function report_logo_store(string $field, int $branchId = 0): ?string
             imagesavealpha($dst, true);
             imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 255, 255, 255, 127));
             imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-            $saved = $info[2] === IMAGETYPE_JPEG ? imagejpeg($dst, $dest, 88) : imagepng($dst, $dest, 6);
+            $saved = $info[2] === IMAGETYPE_JPEG ? @imagejpeg($dst, $dest, 88) : @imagepng($dst, $dest, 6);
             imagedestroy($src);
             imagedestroy($dst);
         }
     }
-    if (!$saved && !move_uploaded_file($f['tmp_name'], $dest) && !copy($f['tmp_name'], $dest)) {
-        throw new RuntimeException('Could not store the logo.');
+    if (!$saved && !@move_uploaded_file($f['tmp_name'], $dest) && !@copy($f['tmp_name'], $dest)) {
+        $why = error_get_last();
+        throw new RuntimeException('Could not store the logo in "' . upload_dir_label($dir) . '"' . ($why ? ': ' . strip_tags((string)$why['message']) : '.'));
     }
     $old = $branchId > 0 ? branch_logo_file($branchId) : report_logo_file();
     if ($old && realpath($old) !== realpath($dest)) {

@@ -216,7 +216,7 @@ function pass_slip_logo_store(string $field): ?string
         return null;
     }
     if ($f['error'] !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Logo upload failed (error code ' . $f['error'] . ').');
+        throw new RuntimeException(upload_error_text((int)$f['error']));
     }
     if ($f['size'] > 4 * 1048576) {
         throw new RuntimeException('The logo is too large: up to 4 MB.');
@@ -226,10 +226,7 @@ function pass_slip_logo_store(string $field): ?string
     if (!$info || !isset($types[$info[2]])) {
         throw new RuntimeException('Upload the logo as a PNG, JPG or GIF image.');
     }
-    $dir = upload_dir() . '/forms';
-    if (!is_dir($dir)) {
-        mkdir($dir, 0775, true);
-    }
+    $dir = upload_ensure_dir('forms');
     $name = 'passslip_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.' . ($info[2] === IMAGETYPE_JPEG ? 'jpg' : 'png');
     $dest = $dir . '/' . $name;
     $saved = false;
@@ -245,13 +242,14 @@ function pass_slip_logo_store(string $field): ?string
             imagesavealpha($dst, true);
             imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 255, 255, 255, 127));
             imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-            $saved = $info[2] === IMAGETYPE_JPEG ? imagejpeg($dst, $dest, 88) : imagepng($dst, $dest, 6);
+            $saved = $info[2] === IMAGETYPE_JPEG ? @imagejpeg($dst, $dest, 88) : @imagepng($dst, $dest, 6);
             imagedestroy($src);
             imagedestroy($dst);
         }
     }
-    if (!$saved && !move_uploaded_file($f['tmp_name'], $dest) && !copy($f['tmp_name'], $dest)) {
-        throw new RuntimeException('Could not store the logo.');
+    if (!$saved && !@move_uploaded_file($f['tmp_name'], $dest) && !@copy($f['tmp_name'], $dest)) {
+        $why = error_get_last();
+        throw new RuntimeException('Could not store the logo in "' . upload_dir_label($dir) . '"' . ($why ? ': ' . strip_tags((string)$why['message']) : '.'));
     }
     return 'forms/' . $name;
 }
