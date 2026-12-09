@@ -47,50 +47,71 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     session_start();
 }
 
-require_once __DIR__ . '/db.php';
-require_once __DIR__ . '/helpers.php';
-require_once __DIR__ . '/tenancy.php';
-require_once __DIR__ . '/auth.php';
-require_once __DIR__ . '/permissions.php';
-require_once __DIR__ . '/access_ui.php';
-require_once __DIR__ . '/layout.php';
-require_once __DIR__ . '/crud.php';
-require_once __DIR__ . '/manual.php';
-require_once __DIR__ . '/mailer.php';
-require_once __DIR__ . '/pdf.php';
-require_once __DIR__ . '/xlsx.php';
-require_once __DIR__ . '/engine/org.php';
-require_once __DIR__ . '/engine/statutory.php';
-require_once __DIR__ . '/engine/leave.php';
-require_once __DIR__ . '/engine/attendance.php';
-require_once __DIR__ . '/engine/discipline.php';
-require_once __DIR__ . '/engine/evaluation.php';
-require_once __DIR__ . '/engine/ledger.php';
-require_once __DIR__ . '/engine/payroll.php';
-require_once __DIR__ . '/engine/closing.php';
-require_once __DIR__ . '/engine/termtrans.php';
-require_once __DIR__ . '/engine/csvimport.php';
-require_once __DIR__ . '/engine/dataimport.php';
-require_once __DIR__ . '/engine/quickref.php';
-require_once __DIR__ . '/engine/scope.php';
-require_once __DIR__ . '/engine/branding.php';
-require_once __DIR__ . '/engine/memos.php';
-require_once __DIR__ . '/engine/nte.php';
-require_once __DIR__ . '/engine/calendar.php';
-require_once __DIR__ . '/engine/loanreq.php';   // v20: Employee Loan / Deduction Request
-require_once __DIR__ . '/engine/pwreset.php';   // v21: password resets by the Super Admin
-require_once __DIR__ . '/engine/xlsgrid.php';   // v22: Excel attendance reports (JJM Logs) for the log import
-require_once __DIR__ . '/engine/passslip.php';   // v35: Pass Slip Form (Forgot to Swipe / Log)
-require_once __DIR__ . '/engine/undertime.php';  // v36: Undertime Form (Approved / Unauthorized undertime)
-require_once __DIR__ . '/engine/recruitment.php';   // v38: Recruitment and Hiring, onboarding
-require_once __DIR__ . '/engine/approval.php';      // v40: ladderized approval of leave, overtime, pass slips, undertime
-require_once __DIR__ . '/engine/payslip.php';
-require_once __DIR__ . '/engine/register.php';
-require_once __DIR__ . '/engine/payreports.php';
-require_once __DIR__ . '/engine/masterlist.php';
-require_once __DIR__ . '/engine/retro.php';
-require_once __DIR__ . '/engine/employee.php';
-require_once __DIR__ . '/engine/imports.php';
-require_once __DIR__ . '/engine/zk.php';
-require_once __DIR__ . '/engine/provision.php';
-require_once __DIR__ . '/migrations.php';
+// Every file of the application. A missing one (an update copied only in part) is reported plainly instead of a
+// PHP fatal error: upload the complete update package, keeping the folders.
+$__ihrisFiles = [
+    '/db.php',
+    '/helpers.php',
+    '/tenancy.php',
+    '/auth.php',
+    '/permissions.php',
+    '/access_ui.php',
+    '/layout.php',
+    '/crud.php',
+    '/manual.php',
+    '/mailer.php',
+    '/pdf.php',
+    '/pdfdoc.php',   // v42: PDF writer with images (payslip PDF with the company logo)
+    '/xlsx.php',
+    '/engine/org.php',
+    '/engine/statutory.php',
+    '/engine/leave.php',
+    '/engine/attendance.php',
+    '/engine/discipline.php',
+    '/engine/evaluation.php',
+    '/engine/ledger.php',
+    '/engine/payroll.php',
+    '/engine/closing.php',
+    '/engine/termtrans.php',
+    '/engine/csvimport.php',
+    '/engine/dataimport.php',
+    '/engine/quickref.php',
+    '/engine/scope.php',
+    '/engine/branding.php',
+    '/engine/memos.php',
+    '/engine/nte.php',
+    '/engine/calendar.php',
+    '/engine/loanreq.php',   // v20: Employee Loan / Deduction Request
+    '/engine/pwreset.php',   // v21: password resets by the Super Admin
+    '/engine/xlsgrid.php',   // v22: Excel attendance reports (JJM Logs) for the log import
+    '/engine/passslip.php',   // v35: Pass Slip Form (Forgot to Swipe / Log)
+    '/engine/undertime.php',   // v36: Undertime Form (Approved / Unauthorized undertime)
+    '/engine/recruitment.php',   // v38: Recruitment and Hiring, onboarding
+    '/engine/approval.php',   // v40: ladderized approval of leave, overtime, pass slips, undertime
+    '/engine/payslip.php',
+    '/engine/register.php',
+    '/engine/payreports.php',
+    '/engine/masterlist.php',
+    '/engine/retro.php',
+    '/engine/employee.php',
+    '/engine/imports.php',
+    '/engine/zk.php',
+    '/engine/provision.php',
+    '/migrations.php',
+];
+$__ihrisMissing = array_values(array_filter($__ihrisFiles, fn($f) => !is_file(__DIR__ . $f)));
+if ($__ihrisMissing) {
+    http_response_code(500);
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Incomplete update</title>'
+        . '<div style="font:15px/1.6 system-ui,Segoe UI,Arial,sans-serif;max-width:680px;margin:48px auto;padding:24px 28px;border:1px solid #f3d6a9;border-radius:14px;background:#fdf8ef;color:#0f1729">'
+        . '<h1 style="font-size:20px;margin:0 0 8px">The update is not complete</h1>'
+        . '<p style="margin:0 0 12px">These files of the system are missing on the server:</p><ul style="margin:0 0 14px;padding-left:20px;font-family:Consolas,monospace;font-size:13px">'
+        . implode('', array_map(fn($f) => '<li>app' . htmlspecialchars($f) . '</li>', $__ihrisMissing)) . '</ul>'
+        . '<p style="margin:0">Upload every file of the update package into the system folder, keeping its folders (app, assets, database, pages), then reload this page. Your data is not affected.</p></div>';
+    exit;
+}
+foreach ($__ihrisFiles as $__f) {
+    require_once __DIR__ . $__f;
+}
+unset($__ihrisFiles, $__ihrisMissing, $__f);

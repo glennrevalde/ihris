@@ -375,14 +375,18 @@ function payslip_is_copy(array $it): bool
 /** One payslip as a PDF document (same layout as the printed form). */
 function payslip_pdf(array $it, ?int $branchId = null, bool $copy = false): string
 {
-    $pdf = new SimplePDF();
+    $pdf = new GsPdfDoc();   // v42: the PDF writer with images (the company logo)
     $pdf->addPage();
-    payslip_pdf_block($pdf, $it, 50, $branchId, $copy);
+    payslip_pdf_block($pdf, $it, 50, $branchId, $copy, 'payslip');
     return $pdf->output();
 }
 
-/** Draw one payslip on a PDF page starting at $top; returns the Y coordinate after it. */
-function payslip_pdf_block(SimplePDF $pdf, array $it, float $top, ?int $branchId = null, bool $copy = false): float
+/**
+ * Draw one payslip on a PDF page starting at $top; returns the Y coordinate after it.
+ * v42: $route is the report of System Settings > Company logo on reports that decides the logo
+ * (payslip = one payslip, payslips_print = the batch); the logo sits in the header like on the screen.
+ */
+function payslip_pdf_block($pdf, array $it, float $top, ?int $branchId = null, bool $copy = false, string $route = 'payslip'): float
 {
     $b = payslip_blocks($it, $branchId);
     $branchRow = $b['branch'];
@@ -392,7 +396,39 @@ function payslip_pdf_block(SimplePDF $pdf, array $it, float $top, ?int $branchId
     $y = $top;
     $company = $branchRow ? ($branchRow['company_name'] ?: $branchRow['branch_name']) : ($it['default_branch']['company_name'] ?? setting('company_name'));
     $pdf->rect($L - 6, $y - 16, $R - $L + 12, 350, null, true, 0.75);
-    $pdf->text(($L + $R) / 2, $y, $company, 13, true, 'C');
+    // v42: the company logo (the same one the payslip shows on the screen), placed as set in System Settings
+    $logo = null;
+    if (method_exists($pdf, 'loadImage') && function_exists('report_logo_on') && report_logo_on($route)) {
+        $logoBranch = (int)($branchRow['branch_id'] ?? ($it['default_branch']['id'] ?? ($it['default_branch_id'] ?? 0)));
+        $logoFile = report_logo_files_for($logoBranch ? [$logoBranch] : [])[0] ?? null;
+        $logo = $logoFile ? $pdf->loadImage($logoFile) : null;
+    }
+    $nameX = ($L + $R) / 2;
+    $nameAlign = 'C';
+    if ($logo) {
+        $k = min(28 / max(1, $logo[2]), 110 / max(1, $logo[1]));
+        $lw = $logo[1] * $k;
+        $lh = $logo[2] * $k;
+        $place = function_exists('report_logo_placement') ? report_logo_placement() : 'logo_leftmost';
+        $nameW = $pdf->textWidth($company, 13, true);
+        if ($place === 'logo_rightmost' || $place === 'logo_right') {
+            $lx = $R - $lw;
+            if ($place === 'logo_right') {
+                $nameX = $lx - 10;
+                $nameAlign = 'R';
+            }
+        } elseif ($place === 'logo_left') {
+            $lx = $L;
+            $nameX = $L + $lw + 10;
+            $nameAlign = 'L';
+        } elseif ($place === 'logo_center') {
+            $lx = max($L, ($L + $R) / 2 - $nameW / 2 - 10 - $lw);   // just before the centered name
+        } else {
+            $lx = $L;   // left most
+        }
+        $pdf->image($logo[0], $lx, $y - 14 + (28 - $lh) / 2, $lw, $lh);
+    }
+    $pdf->text($nameX, $y, $company, 13, true, $nameAlign);
     $y += 12;
     $pdf->text(($L + $R) / 2, $y, (trim((string)setting('payslip_title', '')) ?: 'PAYSLIP') . ($branchRow ? ' - ' . $branchRow['branch_name'] : '') . '  ' . $it['run_no'], 8, false, 'C', 0.35);
     $y += 14;
@@ -538,14 +574,14 @@ function payslip_pdf_block(SimplePDF $pdf, array $it, float $top, ?int $branchId
 /** Several payslips in one PDF (2 per page). */
 function payslips_pdf(array $items, bool $copy = false): string
 {
-    $pdf = new SimplePDF();
+    $pdf = new GsPdfDoc();   // v42: the PDF writer with images (the company logo)
     $perPage = max(1, min(2, (int)setting('payslip_per_page', 2)));
     $i = 0;
     foreach ($items as $it) {
         if ($i % $perPage === 0) {
             $pdf->addPage();
         }
-        payslip_pdf_block($pdf, $it, $i % $perPage === 0 ? 50 : 460, $it['_branch'] ?? null, $copy || payslip_is_copy($it));
+        payslip_pdf_block($pdf, $it, $i % $perPage === 0 ? 50 : 460, $it['_branch'] ?? null, $copy || payslip_is_copy($it), 'payslips_print');
         $i++;
     }
     if (!$i) {
