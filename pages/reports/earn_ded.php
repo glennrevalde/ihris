@@ -101,7 +101,7 @@ if (get('print')) {
 
 page_header('Earnings & Deductions Report', [
     'subtitle' => 'Earnings and deductions from Fixed Transactions, Employee\'s Transactions, Employee Term Loan/Payables and Employee Benefits, per employee. Salary items are not included.',
-    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_earn_ded', $keep + ['print' => 1])) . '">Print</a><a class="btn" href="' . h(url('rpt_earn_ded', $keep + ['csv' => 1])) . '">Export CSV</a>',
+    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_earn_ded', $keep + ['print' => 1])) . '">Print</a>' . export_links(url('rpt_earn_ded', $keep + ['csv' => 1])),
 ]);
 echo salary_restricted_note('this report');   // v32
 ?>

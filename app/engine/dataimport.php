@@ -1717,7 +1717,7 @@ function dimp_panel(array $def): string
     <div class="dimp-title"><span class="dimp-ico" aria-hidden="true"><?= icon('upload') ?></span><div><h2>Import from CSV / Excel</h2><div class="sub">Loads <?= h($def['what']) ?> The file is checked first; nothing is saved until every row is valid.</div></div></div>
     <div class="dimp-links">
       <a class="btn btn-sm" href="<?= $dl('format') ?>">Download format</a>
-      <?php if ($def['export']): ?><a class="btn btn-sm" href="<?= $dl('export') ?>"><?= h($def['export_label'] ?? 'Current data (CSV)') ?></a><?php endif; ?>
+      <?php if ($def['export']): $xpLbl = $def['export_label'] ?? 'Current data (CSV)'; $xpLbl = strpos($xpLbl, '(CSV)') === false ? $xpLbl . ' (CSV)' : $xpLbl; ?><a class="btn btn-sm" href="<?= $dl('export') ?>"><?= h($xpLbl) ?></a><a class="btn btn-sm" href="<?= h(export_url_xlsx(dimp_back_url(array_filter(['dimp' => 'export', 'dimp_kind' => $kind, 'cutoff_id' => $opt['cutoff_id'] ?? null])))) ?>"><?= h(str_replace('(CSV)', '(Excel)', $xpLbl)) ?></a><?php endif; ?>
     </div>
   </div>
   <form method="post" enctype="multipart/form-data" class="dimp-load">

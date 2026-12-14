@@ -53,7 +53,7 @@ if (get('export')) {
     csv_download('employee_masterfile_' . date('Ymd') . '.csv', $head, $data);
 }
 
-$actions = can('employees.export') ? '<a class="btn" href="' . h(url('employees', array_merge($f, ['export' => 1]))) . '">Export CSV</a>' : '';
+$actions = can('employees.export') ? export_links(url('employees', array_merge($f, ['export' => 1]))) : '';
 if (can('rpt_201_master.view')) {
     $actions .= ' <a class="btn" href="' . url('rpt_201_master') . '">201 File Masterlisting</a>';
 }

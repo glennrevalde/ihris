@@ -212,7 +212,7 @@ if (get('print')) {
 page_header('Attendance Logs per Employee Listing', [
     'subtitle' => 'The valid logs of every employee, day by day, for any date range. Double logs and invalid logs are left out.',
     'wide' => true,
-    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_att_logs', $qs + ['print' => 1])) . '">Print</a> <a class="btn" href="' . h(url('rpt_att_logs', $qs + ['csv' => 1])) . '">Export CSV</a>',
+    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_att_logs', $qs + ['print' => 1])) . '">Print</a> ' . export_links(url('rpt_att_logs', $qs + ['csv' => 1])),
 ]);
 ?>
 <form method="get" class="card filters alog-filters">

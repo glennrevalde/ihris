@@ -577,3 +577,148 @@ function payroll_journal(int $runId): array
     ksort($acct);
     return ['run' => $run, 'accounts' => array_values($acct), 'debit' => $debit, 'credit' => $credit, 'salary_hidden' => (int)($data['salary_hidden'] ?? 0)];
 }
+
+/**
+ * v43: the Payroll Batch Register (I or II) as an Excel worksheet: title, run and selection, the Earnings /
+ * Deductions group header over the columns, one line per employee (or the totals lines of the summary), the
+ * department sub-totals when "Sub-total by department" is ticked and the grand total. The columns follow what
+ * is shown (the Others expanded or not), like the CSV.
+ * $meta: title, company, selection (text), group (bool), salary_hidden (int).
+ */
+function register_xlsx_sheet(array $data, string $expand, ?array $summary, array $meta): array
+{
+    [$head, $lines] = $summary ? register_summary_csv($data, $summary, $expand) : register_csv($data, $expand);
+    $lead = $summary ? count($summary['by']) + 1 : 4;   // the label columns before the amounts
+    $gi = array_search('Gross', array_slice($head, $lead), true);
+    $gi = $gi === false ? null : $lead + (int)$gi;
+    $ti = $gi !== null ? array_search('Total deductions', array_slice($head, $gi + 1), true) : false;
+    $ti = $ti === false ? null : $gi + 1 + (int)$ti;
+    $last = count($head) - 1;
+    $run = $data['run'];
+    $rows = [];
+    $merges = [];
+    $L = fn(int $c, int $r) => xlsxw_col($c) . $r;
+    $rows[] = [['v' => (string)($meta['company'] ?? ''), 's' => 'title']];
+    $rows[] = [['v' => $meta['title'] . ($summary ? ' Summary' : '') . ' — ' . $run['run_no'], 's' => 'bold']];
+    $rows[] = [['v' => (RUN_TYPES[$run['run_type']] ?? $run['run_type']) . ', ' . ($run['pay_group_name'] ?? '') . '. Period ' . fmt_date($run['period_start']) . ' – ' . fmt_date($run['period_end']) . ', pay date ' . fmt_date($run['pay_date']) . ', ' . label($run['status']), 's' => 'sub']];
+    $rows[] = [['v' => 'Selection: ' . ($meta['selection'] ?? ''), 's' => 'sub']];
+    $notes = 'Exported ' . fmt_dt(now());
+    if (!empty($meta['salary_hidden'])) {
+        $n = (int)$meta['salary_hidden'];
+        $notes .= '. ' . $n . ' employee' . ($n === 1 ? ' is' : 's are') . ' not included: salary restricted for the user who exported this register.';
+    }
+    if (!empty($meta['by'])) {
+        $notes .= '. Totals by: ' . $meta['by'];
+    }
+    $rows[] = [['v' => $notes, 's' => 'sub']];
+    $rows[] = [];
+    // group header (row 7) and column header (row 8); the label columns and the net pay span both rows
+    $g = [];
+    $h = [];
+    foreach ($head as $c => $txt) {
+        $h[] = ['v' => $txt, 's' => 'head'];
+        $g[] = ['v' => '', 's' => 'head'];
+    }
+    $hr = count($rows) + 1;
+    for ($c = 0; $c < $lead; $c++) {
+        $g[$c] = ['v' => $head[$c], 's' => 'head'];
+        $merges[] = $L($c, $hr) . ':' . $L($c, $hr + 1);
+    }
+    if ($gi !== null) {
+        $g[$lead] = ['v' => 'Earnings', 's' => 'group'];
+        for ($c = $lead + 1; $c <= $gi; $c++) {
+            $g[$c] = ['v' => '', 's' => 'group'];
+        }
+        if ($gi > $lead) {
+            $merges[] = $L($lead, $hr) . ':' . $L($gi, $hr);
+        }
+        if ($ti !== null) {
+            $g[$gi + 1] = ['v' => 'Deductions', 's' => 'group'];
+            for ($c = $gi + 2; $c <= $ti; $c++) {
+                $g[$c] = ['v' => '', 's' => 'group'];
+            }
+            if ($ti > $gi + 1) {
+                $merges[] = $L($gi + 1, $hr) . ':' . $L($ti, $hr);
+            }
+            for ($c = $ti + 1; $c <= $last; $c++) {
+                $g[$c] = ['v' => $head[$c], 's' => 'head'];
+                $merges[] = $L($c, $hr) . ':' . $L($c, $hr + 1);
+            }
+        }
+    }
+    $rows[] = $g;
+    $rows[] = $h;
+    $total = array_pop($lines);
+    $line = function (array $l, string $kind) use ($lead, $summary): array {
+        $out = [];
+        foreach (array_values($l) as $c => $v) {
+            if ($c < $lead) {
+                $isCount = $summary && $c === $lead - 1;
+                $out[] = $isCount ? ['v' => (int)$v, 's' => $kind === 'row' ? 'int' : ($kind === 'total' ? 'total_int' : 'int_bold'), 't' => 'n']
+                    : ['v' => (string)$v, 's' => $kind === 'row' ? 'text' : $kind, 't' => 's'];
+            } else {
+                $out[] = ['v' => (float)$v, 's' => $kind === 'row' ? 'num' : $kind . '_num', 't' => 'n'];
+            }
+        }
+        return $out;
+    };
+    if ($summary) {
+        foreach ($lines as $l) {
+            $rows[] = $line($l, strpos((string)$l[0], 'Sub-total') === 0 ? 'subtotal' : 'row');
+        }
+    } elseif (!empty($meta['group'])) {
+        $byDept = [];
+        foreach ($lines as $l) {
+            $byDept[(string)($l[2] ?: '—')][] = $l;
+        }
+        ksort($byDept);
+        foreach ($byDept as $dept => $ls) {
+            $sum = array_fill(0, count($head), 0.0);
+            foreach ($ls as $l) {
+                $rows[] = $line($l, 'row');
+                for ($c = $lead; $c <= $last; $c++) {
+                    $sum[$c] += (float)$l[$c];
+                }
+            }
+            $st = ['', 'Sub-total — ' . $dept . ' (' . count($ls) . ')', '', ''];
+            for ($c = $lead; $c <= $last; $c++) {
+                $st[] = round($sum[$c], 2);
+            }
+            $rows[] = $line($st, 'subtotal');
+        }
+    } else {
+        foreach ($lines as $l) {
+            $rows[] = $line($l, 'row');
+        }
+    }
+    if ($total) {
+        if (!$summary) {
+            $total[1] = 'TOTAL (' . count($lines) . ' employee' . (count($lines) === 1 ? '' : 's') . ')';
+        }
+        $rows[] = $line($total, 'total');
+    }
+    $widths = [];
+    if (!$summary) {
+        $widths = [0 => 12, 1 => 30, 2 => 22, 3 => 22];
+    } else {
+        foreach ($summary['by'] as $i => $d) {
+            $widths[$i] = 28;
+        }
+        $widths[$lead - 1] = 11;
+    }
+    for ($c = $lead; $c <= $last; $c++) {
+        $widths[$c] = max(11.5, min(20, (function_exists('mb_strlen') ? mb_strlen($head[$c]) : strlen($head[$c])) * 0.9 + 2));
+    }
+    return [
+        'name' => $summary ? 'Register summary' : ($meta['sheet'] ?? 'Payroll register'),
+        'rows' => $rows,
+        'merges' => $merges,
+        'widths' => $widths,
+        'heights' => [$hr => 30],
+        'freeze' => [$hr + 1, $summary ? $lead - 1 : 2],
+        'landscape' => true,
+        'fit' => true,
+        'paper' => 5,   // legal, like the printed register
+        'print_titles' => '$' . $hr . ':$' . ($hr + 1),
+    ];
+}

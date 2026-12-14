@@ -213,7 +213,7 @@ if (get('print')) {
 $canConfig = can('rpt_201_master.configure');
 page_header('Employee 201 File Masterlisting', [
     'subtitle' => 'List of employees from the 201 file. Change the columns with Customize columns: any field of the employee information can be shown.',
-    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_201_master', $keep + ['print' => 1])) . '">Print</a><a class="btn" href="' . h(url('rpt_201_master', $keep + ['export' => 1])) . '">Export CSV</a>',
+    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_201_master', $keep + ['print' => 1])) . '">Print</a>' . export_links(url('rpt_201_master', $keep + ['export' => 1])),
 ]);
 $groupsOf = [];
 foreach ($fields as $k => $d) {

@@ -40,7 +40,7 @@ if (get('print')) {
 page_header('Payroll Journal (GL)', [
     'subtitle' => h($run['run_no']) . ', ' . h($run['pay_group_name']) . ', ' . h(fmt_date($run['period_start'])) . ' – ' . h(fmt_date($run['period_end'])),
     'actions' => '<a class="btn" target="_blank" href="' . url('rpt_journal', ['run_id' => $runId, 'print' => 1]) . '">Print</a>'
-        . '<a class="btn" href="' . url('rpt_journal', ['run_id' => $runId, 'csv' => 1]) . '">Export CSV</a>'
+        . export_links(url('rpt_journal', ['run_id' => $runId, 'csv' => 1]))
         . '<a class="btn" href="' . url('gl_accounts') . '">Payroll Code Table</a>',
 ]);
 echo salary_hidden_note((int)($j['salary_hidden'] ?? 0), 'this journal');   // v32

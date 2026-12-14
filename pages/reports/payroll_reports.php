@@ -137,7 +137,7 @@ if (get('print')) {
 
 page_header($titles[$menu], [
     'subtitle' => $subs[$menu],
-    'actions' => $scope ? '<a class="btn" target="_blank" href="' . h(url($route, $keep + ['print' => 1])) . '">Print</a><a class="btn" href="' . h(url($route, $keep + ['export' => 1])) . '">Export CSV</a>' : '',
+    'actions' => $scope ? '<a class="btn" target="_blank" href="' . h(url($route, $keep + ['print' => 1])) . '">Print</a>' . export_links(url($route, $keep + ['export' => 1])) : '',
 ]);
 $branchOpts = pairs("SELECT id, CONCAT(COALESCE(branch_code, code), ' — ', name) FROM branches WHERE is_active = 1 ORDER BY company_code, branch_code, code");
 echo salary_restricted_note('these reports');   // v32

@@ -64,7 +64,7 @@ if (get('print')) {
 page_header('13th Month Pay Report', [
     'subtitle' => 'One twelfth of the basic salary actually earned in the coverage (PD 851): ' . $covLabel . '. Leave pay is ' . (setting('thirteenth_include_leave', '1') === '1' ? 'included in' : 'excluded from') . ' the basic salary.',
     'actions' => '<a class="btn" target="_blank" href="' . url('rpt_13th', ['year' => $year, 'org_unit_id' => $unitF ?: null, 'print' => 1]) . '">Print</a>'
-        . '<a class="btn" href="' . url('rpt_13th', ['year' => $year, 'org_unit_id' => $unitF ?: null, 'csv' => 1]) . '">Export CSV</a>'
+        . export_links(url('rpt_13th', ['year' => $year, 'org_unit_id' => $unitF ?: null, 'csv' => 1]))
         . '<a class="btn" href="' . url('payroll_runs') . '">Create a 13th month run</a>',
 ]);
 echo salary_restricted_note('this report');   // v32

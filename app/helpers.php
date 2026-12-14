@@ -494,6 +494,10 @@ function json_response($data, int $code = 200): void
 
 function csv_download(string $filename, array $header, array $rowsData): void
 {
+    // v43: the same export as an Excel workbook when the link asks for it (fmt=xlsx, see export_links())
+    if (function_exists('export_format') && export_format() === 'xlsx') {
+        xlsxw_download($filename, $header, $rowsData);
+    }
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     $out = fopen('php://output', 'w');

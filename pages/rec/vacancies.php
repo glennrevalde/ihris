@@ -33,7 +33,7 @@ if (get('export')) {
             $v['slots'], $v['hired'], $v['apps'], rec_salary_text($v), $v['deadline'], VACANCY_STATUSES[$v['status']]], $list));
 }
 $counts = pairs('SELECT status, COUNT(*) FROM job_vacancies GROUP BY status');
-$actions = (can('job_vacancies.export') ? '<a class="btn" href="' . h(url('job_vacancies', array_filter($f) + ['export' => 1])) . '">Export CSV</a> ' : '')
+$actions = (can('job_vacancies.export') ? export_links(url('job_vacancies', array_filter($f) + ['export' => 1])) . ' ' : '')
     . '<a class="btn" target="_blank" href="' . h(rec_careers_url()) . '" rel="noopener">Careers page</a> '
     . (can('job_vacancies.create') ? '<a class="btn btn-primary" href="' . h(url('vacancy_edit')) . '">+ New vacancy</a>' : '');
 page_header('Job Vacancies', ['subtitle' => 'Positions to fill, with the job description, qualifications, slots and the application deadline. Open vacancies are shown on the careers page.', 'actions' => $actions]);

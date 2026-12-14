@@ -57,7 +57,7 @@ if (get('export')) {
 }
 $counts = rec_stage_counts($f['vacancy_id']);
 $canEdit = can('applications.edit');
-$actions = (can('applications.export') ? '<a class="btn" href="' . h(url('applications', array_filter($f) + ['export' => 1])) . '">Export CSV</a> ' : '')
+$actions = (can('applications.export') ? export_links(url('applications', array_filter($f) + ['export' => 1])) . ' ' : '')
     . '<a class="btn" href="' . h(url('interviews')) . '">Interview schedule</a>';
 page_header('Applications Pipeline', ['subtitle' => 'Submitted, Screening, Shortlisted, Interview, Job Offer, then Hired or Rejected. Open an application to screen, interview, offer and hire.', 'actions' => $actions]);
 ?>

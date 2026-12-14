@@ -53,7 +53,7 @@ $link = fn(array $a): ?string => match (true) {
 
 page_header('Audit Trail', [
     'subtitle' => 'Every actionable item of every user, in order: sign-ins, records created and changed, approvals, postings, imports, exports, prints, adjustments and manual overrides, with the user, the time, the record and the details. For internal audit and DOLE inspection.',
-    'actions' => '<a class="btn" href="' . h(url('audit', array_merge($f, ['csv' => 1]))) . '">Export CSV</a>',
+    'actions' => export_links(url('audit', array_merge($f, ['csv' => 1]))),
 ]);
 ?>
 <form class="card filters" method="get"><input type="hidden" name="p" value="audit">

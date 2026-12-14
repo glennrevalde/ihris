@@ -63,6 +63,7 @@ $__ihrisFiles = [
     '/pdf.php',
     '/pdfdoc.php',   // v42: PDF writer with images (payslip PDF with the company logo)
     '/xlsx.php',
+    '/xlsxwrite.php',   // v43: Excel (.xlsx) export of the reports
     '/engine/org.php',
     '/engine/statutory.php',
     '/engine/leave.php',

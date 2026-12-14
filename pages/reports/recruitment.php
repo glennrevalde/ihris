@@ -133,7 +133,7 @@ if (get('print')) {
 }
 
 page_header($title, ['subtitle' => 'The applications received in the period: by vacancy, stage and source, the job offers and the hires.',
-    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_recruitment', $qs + ['print' => 1])) . '">Print</a> <a class="btn" href="' . h(url('rpt_recruitment', $qs + ['csv' => 1])) . '">Export CSV</a>']);
+    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_recruitment', $qs + ['print' => 1])) . '">Print</a> ' . export_links(url('rpt_recruitment', $qs + ['csv' => 1])) . '']);
 ?>
 <form method="get" class="card filters"><input type="hidden" name="p" value="rpt_recruitment">
   <label>Applied from<input type="date" name="from" value="<?= h($from) ?>" required></label>

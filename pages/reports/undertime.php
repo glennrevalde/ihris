@@ -183,7 +183,7 @@ page_header($title, [
     'subtitle' => $kind === 'approved'
         ? 'The undertime of the dates covered by an approved Undertime Form. It is computed as every undertime; only the tag differs.'
         : 'The undertime of the dates without an approved Undertime Form. It is computed as every undertime; only the tag differs.',
-    'actions' => '<a class="btn" target="_blank" href="' . h(url($route, $qs + ['print' => 1])) . '">Print</a> <a class="btn" href="' . h(url($route, $qs + ['csv' => 1])) . '">Export CSV</a> '
+    'actions' => '<a class="btn" target="_blank" href="' . h(url($route, $qs + ['print' => 1])) . '">Print</a> ' . export_links(url($route, $qs + ['csv' => 1])) . ' '
         . '<a class="btn" href="' . h(url($kind === 'approved' ? 'rpt_ut_unauthorized' : 'rpt_ut_approved', $qs)) . '">' . ($kind === 'approved' ? 'Unauthorized Undertime' : 'Approved Undertime') . '</a>',
 ]);
 ?>

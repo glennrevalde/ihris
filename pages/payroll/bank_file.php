@@ -129,7 +129,7 @@ echo salary_hidden_note($salHidden, 'this bank file', 'Their credits must be gen
   <div class="stats" style="margin-top:12px"><?= stat_card('Credits', (string)count($withAcct)) ?><?= stat_card('Total amount', peso(array_sum(array_column($withAcct, 'net_pay')))) ?><?= stat_card('Cash or no bank account', (string)count($noAcct), 'listed in the Cash Payment Listing', count($noAcct) ? 'warn' : '') ?></div>
   <div class="form-actions">
     <a class="btn btn-primary" href="<?= h(url('bank_file', $q + ['format' => 'txt'])) ?>">Download fixed-width .txt</a>
-    <a class="btn" href="<?= h(url('bank_file', $q + ['format' => 'csv'])) ?>">Download CSV</a>
+    <?= export_links(url('bank_file', $q + ['format' => 'csv']), 'btn', '', 'Download CSV', 'Download Excel') ?>
   </div>
   <p class="small muted">Fixed-width layout: header (H, company code, funding account, credit date, total in centavos, count, company name), detail lines (D, account, amount, name, employee no.) and trailer (T, count, total, account hash). Match field widths to your bank's payroll-crediting specification.</p>
   <form method="post" class="bdo-box" data-reload-after action="<?= h(url('bank_file', $q)) ?>"><?= csrf_field() ?>

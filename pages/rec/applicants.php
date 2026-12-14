@@ -45,7 +45,7 @@ if (get('export')) {
                 REC_STAGES[$st] ?? '', substr((string)$p['created_at'], 0, 10)];
         }, $list));
 }
-$actions = (can('applicants.export') ? '<a class="btn" href="' . h(url('applicants', array_filter($f, fn($x) => $x !== null && $x !== '') + ['export' => 1])) . '">Export CSV</a> ' : '')
+$actions = (can('applicants.export') ? export_links(url('applicants', array_filter($f, fn($x) => $x !== null && $x !== '') + ['export' => 1])) . ' ' : '')
     . (can('applicants.create') ? '<a class="btn btn-primary" href="' . h(url('applicant_edit')) . '">+ New applicant</a>' : '');
 page_header('Applicants', ['subtitle' => 'Profiles, contact information, resumes and the application history of every applicant.', 'actions' => $actions]);
 ?>

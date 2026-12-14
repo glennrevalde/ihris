@@ -62,7 +62,7 @@ page_header('Attendance Summary Report', [
     'subtitle' => 'Hours per employee for a pay period — exactly what the payroll engine pays.',
     'wide' => true,
     'actions' => $period ? '<a class="btn" target="_blank" href="' . url('rpt_attendance', array_filter(array_merge(['cutoff_id' => $period['id'], 'print' => 1, 'cols' => get('cols')], $f))) . '">Print</a>'
-        . '<a class="btn" href="' . url('rpt_attendance', array_filter(array_merge(['cutoff_id' => $period['id'], 'csv' => 1, 'cols' => get('cols')], $f))) . '">Export CSV</a>' : '',
+        . export_links(url('rpt_attendance', array_filter(array_merge(['cutoff_id' => $period['id'], 'csv' => 1, 'cols' => get('cols')], $f)))) : '',
 ]);
 ?>
 <form method="get" class="card filters">

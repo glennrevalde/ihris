@@ -64,7 +64,7 @@ if (get('print')) {
       <label>Report<select name="type"><?= options($reports, $type) ?></select></label>
       <button class="btn btn-primary">Show</button>
       <a class="btn" target="_blank" href="<?= url('rpt_remittance', ['month' => $month, 'employer' => $empSel, 'type' => $type, 'print' => 1]) ?>">Print</a>
-      <a class="btn" href="<?= url('rpt_remittance', ['month' => $month, 'employer' => $empSel, 'type' => $type, 'csv' => 1]) ?>">Export CSV</a>
+      <?= export_links(url('rpt_remittance', ['month' => $month, 'employer' => $empSel, 'type' => $type, 'csv' => 1])) ?>
     </form>
     <?= salary_restricted_note('this remittance report') ?>
     <div class="card">

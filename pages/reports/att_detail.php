@@ -305,7 +305,7 @@ if (get('print')) {
 page_header('Attendance Summary per Employee Detailed Listing', [
     'subtitle' => 'A daily view of the work, late, undertime, absent and net work hours of every employee, for any date range.',
     'wide' => true,
-    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_att_detail', $qs + ['print' => 1])) . '">Print</a> <a class="btn" href="' . h(url('rpt_att_detail', $qs + ['csv' => 1])) . '">Export CSV</a>',
+    'actions' => '<a class="btn" target="_blank" href="' . h(url('rpt_att_detail', $qs + ['print' => 1])) . '">Print</a> ' . export_links(url('rpt_att_detail', $qs + ['csv' => 1])),
 ]);
 ?>
 <form method="get" class="card filters alog-filters">

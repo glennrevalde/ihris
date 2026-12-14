@@ -212,6 +212,17 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | Multi-location hours listed by Co. / Branch | Payroll Batch Transaction and Attendance Batch Transaction Entry: choosing a company / branch lists its employees **and** everyone whose multi-location entry has hours there. Their row shows only the hours of that branch (*Part of a multi-location transaction*); saving it changes that location and the total becomes the sum of the locations again. All companies lists every transaction whole. |
 | Payroll Register and payslips by branch | Payroll Batch Register → Co. / Branch: the employees of the branch plus the multi-location employees who worked there, each with only the pay earned in that branch, its share of the employer contributions and the deductions when it is the deduction source (*Branch part*). The branch totals of all branches add up to the *All* register. **Branch payslip** opens the payslip on that branch's tab. Print Payslips with a company / branch prints the branch payslip of those employees; with All, one consolidated payslip each (or split). Print and CSV export follow the same filter. |
 
+### Additions in version 43: resolve payroll exceptions together, Excel export of every report
+
+No database change. The stylesheet loads as `app.css?v=51`. New file `app/xlsxwrite.php` (Excel writer, no extension needed besides zlib); `app/bootstrap.php` loads it.
+
+| Request | Where in the app |
+|---|---|
+| Copy the resolution note to the succeeding exceptions | Payroll Runs › a run › Exceptions & discrepancies: type a note on one row and press **Copy down**; the note goes to every open exception below it and they are ticked. |
+| Select the attendance exceptions and resolve them all at once | The same card: **Select all open**, or **Select type** (for example Attendance Not Closed) ticks the exceptions; **Resolution note for the selected** + **Resolve selected** resolves them in one step, each row keeping its own note (an empty row note takes the note for the selected, else "Reviewed"). One row still resolves alone with its **Resolve** button or Enter. |
+| Export the Payroll Batch Register to Excel, also Payroll Batch Register II | **Export Excel** beside Export CSV: title, run, selection, the Earnings / Deductions headers, one line per employee or the totals of Totals / Summary only, the department sub-totals when *Sub-total by department* is ticked, the grand total; Others and Adv./AR/Sal Loans follow what is unfolded; legal landscape, fit to the page width. |
+| Excel as an option besides CSV on all the other exports (AMS, PIS, PAY) | Every *Export CSV* has an **Export Excel** beside it: Employees, Employee Documents, the Attendance Summary, Attendance Logs and Detailed reports, Approved / Unauthorized Undertime, Payroll Register (Reports), Earnings & Deductions, Loans & Ledgers, 13th Month, Remittance, Monthly, Journal, YTD alphalist, the payroll reports (Monthly Contribution, YTD, Bank / Cash listing …), the 201 Masterlisting, Bank File (Download Excel), the "Format with the employees …" of the data imports, the Recruitment lists and report and the Audit Trail. The workbook has the same columns as the CSV: bold headers kept in view, a filter on every column, amounts as numbers; employee numbers with leading zeros, TINs and account numbers stay text. |
+
 ### Additions in version 42: search as you type in the batch grid and on Multi-Location Entry
 
 No database change. The stylesheet loads as `app.css?v=50`, the script as `app.js?v=46`.

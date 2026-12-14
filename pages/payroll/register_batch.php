@@ -64,6 +64,21 @@ $tot = $data['totals'];
 $summary = $sumView ? register_summary($data, $sumBy) : null;
 $sumText = $sumView ? implode(', ', array_map(fn($d) => $sumDims[$d][0], $sumBy)) : '';
 
+if (get('export') === 'csv' && export_format() === 'xlsx') {
+    // v43: the register as an Excel workbook (title, Earnings / Deductions header, sub-totals, grand total)
+    audit('payroll', 'register_export_xlsx', 'payroll_runs', $runId);
+    $xlBranch = $oneBranch ? row('SELECT * FROM branches WHERE id = ?', [$oneBranch]) : null;
+    $sheet = register_xlsx_sheet($data, (string)get('expand', ''), $summary, [
+        'title' => $regTitle,
+        'company' => $xlBranch ? ($xlBranch['company_name'] ?: $xlBranch['name']) : (string)setting('company_name', ''),
+        'selection' => implode('; ', report_selection($f)) ?: 'All companies / branches and all organizational units',
+        'group' => $group && !$summary,
+        'salary_hidden' => (int)($data['salary_hidden'] ?? 0),
+        'by' => $summary ? $sumText : '',
+        'sheet' => $regFixed ? 'Register II' : 'Register',
+    ]);
+    xlsxw_send(($regFixed ? 'payroll_register_ii_' : 'payroll_register_') . ($summary ? 'summary_' : '') . $run['run_no'] . '.xlsx', xlsxw_book([$sheet], $regTitle . ' ' . $run['run_no']));
+}
 if (get('export') === 'csv') {
     [$head, $lines] = $summary ? register_summary_csv($data, $summary, (string)get('expand', '')) : register_csv($data, (string)get('expand', ''));
     csv_download(($regFixed ? 'payroll_register_ii_' : 'payroll_register_') . ($summary ? 'summary_' : '') . $run['run_no'] . '.csv', $head, $lines);
@@ -106,7 +121,7 @@ page_header($regTitle, [
     'actions' => ($regFixed ? '<a class="btn" href="' . url('pay_register', array_filter(array_merge(['run_id' => $runId], $f, $viewKeep))) . '">Payroll Batch Register</a>'
         : '<a class="btn" href="' . url('pay_register2', array_filter(array_merge(['run_id' => $runId], $f, $viewKeep))) . '">Register II (Others in detail)</a>')
         . '<a class="btn" target="_blank" data-expand-link href="' . url($route, array_filter(array_merge(['run_id' => $runId, 'print' => 1, 'group' => $group && !$sumView ? 1 : null, 'expand' => get('expand') ?: null], $f, $viewKeep))) . '">Print ' . ($sumView ? 'summary' : 'register') . '</a>'
-        . '<a class="btn" data-expand-link href="' . url($route, array_filter(array_merge(['run_id' => $runId, 'export' => 'csv', 'expand' => get('expand') ?: null], $f, $viewKeep))) . '">Export CSV</a>',
+        . export_links(url($route, array_filter(array_merge(['run_id' => $runId, 'export' => 'csv', 'group' => $group && !$sumView ? 1 : null, 'expand' => get('expand') ?: null], $f, $viewKeep))), 'btn', 'data-expand-link'),
 ]);
 ?>
 <form method="get" class="card filters">

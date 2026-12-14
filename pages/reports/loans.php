@@ -67,7 +67,7 @@ if (get('print')) {
 page_header('Loan & Ledger Balances', [
     'subtitle' => 'Outstanding balances and the amount recovered through payroll every period.',
     'actions' => '<a class="btn" target="_blank" href="' . url('rpt_loans', $qF + ['print' => 1]) . '">Print</a>'
-        . '<a class="btn" href="' . url('rpt_loans', $qF + ['csv' => 1]) . '">Export CSV</a>'
+        . export_links(url('rpt_loans', $qF + ['csv' => 1]))
         . '<a class="btn" href="' . url('trans_payments') . '">Transaction payment</a>',
 ]);
 ?>

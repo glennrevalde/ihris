@@ -59,7 +59,7 @@ if (get('export')) {
 $stats = row("SELECT SUM(d.expires_on < CURDATE()) expired, SUM(d.expires_on BETWEEN CURDATE() AND ?) soon FROM employee_documents d JOIN employees e ON e.id = d.employee_id WHERE e.status = 'active'" . user_scope_sql('e'), [add_days(today(), 30)]);
 $missing = (int)val("SELECT COUNT(*) FROM onboarding_tasks t JOIN employees e ON e.id = t.employee_id WHERE t.status = 'pending' AND (t.needs_document = 1 OR t.category = 'requirements') AND e.status = 'active'" . user_scope_sql('e'));
 page_header('Employee Documents', ['subtitle' => 'The documents of the 201 files: expired and expiring IDs, clearances, licenses and contracts, and the requirements still missing.',
-    'actions' => can('emp_documents.export') ? '<a class="btn" href="' . h(url('emp_documents', array_filter(['view' => $view === 'missing' ? 'missing' : null] + $f) + ['export' => 1])) . '">Export CSV</a>' : '']);
+    'actions' => can('emp_documents.export') ? export_links(url('emp_documents', array_filter(['view' => $view === 'missing' ? 'missing' : null] + $f) + ['export' => 1])) : '']);
 ?>
 <div class="stats">
   <?= stat_card('Expired', (string)(int)$stats['expired'], 'documents past their expiry', (int)$stats['expired'] ? 'warn' : '') ?>

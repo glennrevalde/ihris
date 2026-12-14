@@ -25,7 +25,7 @@ if (get('export')) {
 }
 $counts = pairs('SELECT status, COUNT(*) FROM job_offers GROUP BY status');
 page_header('Job Offers', ['subtitle' => 'Offers prepared for the applicants and their answer. An accepted offer is the basis of the hiring.',
-    'actions' => can('job_offers.export') ? '<a class="btn" href="' . h(url('job_offers', array_filter($f) + ['export' => 1])) . '">Export CSV</a>' : '']);
+    'actions' => can('job_offers.export') ? export_links(url('job_offers', array_filter($f) + ['export' => 1])) : '']);
 ?>
 <div class="stats"><?php foreach (OFFER_STATUSES as $k => $l): ?><?= stat_card($l, (string)(int)($counts[$k] ?? 0)) ?><?php endforeach; ?></div>
 <form class="card filters" method="get"><input type="hidden" name="p" value="job_offers">

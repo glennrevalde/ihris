@@ -8,7 +8,7 @@ if (!$runId) {
     page_header('Payroll Register', ['subtitle' => 'Itemized gross pay, deductions and net pay per employee for the selected cutoff.']);
     echo '<div class="card"><table class="table"><thead><tr><th>Run</th><th>Pay group</th><th>Period</th><th></th></tr></thead><tbody>';
     foreach ($runs as $r) {
-        echo '<tr><td>' . h($r['run_no']) . '</td><td>' . h($r['name']) . '</td><td>' . h(fmt_date($r['period_start'])) . ' – ' . h(fmt_date($r['period_end'])) . '</td><td class="actions"><a class="btn btn-sm btn-primary" target="_blank" href="' . url('rpt_register', ['run_id' => $r['id']]) . '">Open register</a> <a class="btn btn-sm" href="' . url('rpt_register', ['run_id' => $r['id'], 'csv' => 1]) . '">CSV</a></td></tr>';
+        echo '<tr><td>' . h($r['run_no']) . '</td><td>' . h($r['name']) . '</td><td>' . h(fmt_date($r['period_start'])) . ' – ' . h(fmt_date($r['period_end'])) . '</td><td class="actions"><a class="btn btn-sm btn-primary" target="_blank" href="' . url('rpt_register', ['run_id' => $r['id']]) . '">Open register</a> ' . export_links(url('rpt_register', ['run_id' => $r['id'], 'csv' => 1]), 'btn btn-sm', '', 'CSV', 'Excel') . '</td></tr>';
     }
     echo '</tbody></table></div>';
     page_footer();

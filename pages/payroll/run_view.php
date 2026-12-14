@@ -41,6 +41,33 @@ if (is_post()) {
         update('payroll_exceptions', ['status' => 'resolved', 'resolution' => post('resolution') ?: 'Reviewed', 'resolved_by' => user_id(), 'resolved_at' => now()], 'id = ? AND run_id = ?', [(int)post('ex_id'), $id]);
         audit('payroll', 'exception_resolve', 'payroll_exceptions', post('ex_id'), ['resolution' => post('resolution')]);
         flash('success', 'Exception resolved.');
+    } elseif ($act === 'resolve_many') {
+        // v43: one exception (its Resolve button) or every exception ticked, each with its own resolution note;
+        // a ticked row without a note takes the note for the selected rows, else "Reviewed"
+        $one = (int)post('resolve_one', 0);
+        $ids = $one ? [$one] : array_values(array_unique(array_filter(array_map('intval', (array)post('ex_ids', [])))));
+        $notes = (array)post('notes', []);
+        $bulk = trim((string)post('bulk_note', ''));
+        $open = $ids ? array_map('intval', array_column(rows('SELECT x.id FROM payroll_exceptions x LEFT JOIN employees e ON e.id = x.employee_id WHERE x.run_id = ? AND x.status = ? AND '
+            . sql_in('x.id', $ids) . scope_sql_or_null('e', 'x.employee_id'), [$id, 'open']), 'id')) : [];
+        if (!$open) {
+            flash('warning', $ids ? 'The exceptions selected are already resolved.' : 'Tick the exceptions to resolve first.');
+        } else {
+            db()->beginTransaction();
+            try {
+                foreach ($open as $xid) {
+                    $note = trim((string)($notes[$xid] ?? '')) ?: ($one ? '' : $bulk) ?: 'Reviewed';
+                    update('payroll_exceptions', ['status' => 'resolved', 'resolution' => mb_substr($note, 0, 255), 'resolved_by' => user_id(), 'resolved_at' => now()], 'id = ? AND run_id = ?', [$xid, $id]);
+                }
+                db()->commit();
+            } catch (Throwable $e) {
+                db()->rollBack();
+                throw $e;
+            }
+            audit('payroll', count($open) === 1 ? 'exception_resolve' : 'exception_resolve_many', 'payroll_exceptions', count($open) === 1 ? $open[0] : null,
+                ['run_id' => $id, 'ids' => $open, 'note' => $bulk]);
+            flash('success', count($open) === 1 ? 'Exception resolved.' : count($open) . ' exceptions resolved.');
+        }
     } elseif ($act === 'add_adj' && $editable) {
         if (!post('employee_id') || post_num('amount') <= 0 || !post('description') || !post('reason')) {
             flash('error', 'Employee, description, a positive amount and the reason are required for a manual adjustment.');
@@ -229,15 +256,89 @@ if ($run['computed_at'] && ($calc['branch_id'] || $calc['branch_ids'] || $calc['
 <script>(function(){var r=document.getElementById('calcRange');function f(){var s=document.querySelector('[data-calc-proc][value=selection]');r.classList.toggle('on',!!(s&&s.checked));r.querySelectorAll('select').forEach(function(x){x.disabled=!(s&&s.checked);});}document.querySelectorAll('[data-calc-proc]').forEach(function(x){x.addEventListener('change',f);});f();})();</script>
 <?php endif; ?>
 
-<?php if ($ex): ?>
+<?php if ($ex):
+    $exOpen = array_values(array_filter($ex, fn($x) => $x['status'] === 'open'));
+    $exTypes = [];
+    foreach ($exOpen as $x) {
+        $exTypes[$x['exception_type']] = ($exTypes[$x['exception_type']] ?? 0) + 1;
+    }
+    $canResolve = $editable && $exOpen;
+?>
 <div class="card" id="exceptions"><div class="card-head"><h2>Exceptions &amp; discrepancies</h2><?= $blocking ? '<span class="badge badge-red">' . $blocking . ' blocking</span>' : '<span class="badge badge-green">No blocking issues</span>' ?></div>
-  <p class="small muted">Discrepancies are flagged for resolution before finalization rather than silently paid or silently withheld.</p>
-  <table class="table compact"><thead><tr><th>Employee</th><th>Type</th><th>Message</th><th>Status</th><th></th></tr></thead><tbody>
-  <?php foreach ($ex as $x): ?>
-    <tr class="<?= $x['status'] === 'open' && $x['blocking'] ? 'row-bad' : '' ?>"><td><?= $x['employee_id'] ? h(full_name($x)) : '<em>Run</em>' ?></td><td><?= h(label($x['exception_type'])) ?><?= $x['blocking'] ? ' <span class="badge badge-red">blocking</span>' : ' <span class="badge badge-gray">info</span>' ?></td>
+  <p class="small muted">Discrepancies are flagged for resolution before finalization rather than silently paid or silently withheld.<?= $canResolve ? ' Tick the exceptions to resolve them together; <strong>Copy down</strong> copies a row\'s note to every open exception below it.' : '' ?></p>
+  <?php if ($canResolve): ?><form method="post" id="exForm" class="ex-form"><?= csrf_field() ?><input type="hidden" name="_action" value="resolve_many">
+  <div class="ex-bar">
+    <label class="check ex-all"><input type="checkbox" data-ex-all> <span>Select all open (<?= count($exOpen) ?>)</span></label>
+    <?php if (count($exTypes) > 1 || count($exOpen) > 1): ?><label class="ex-type"><span>Select type</span><select data-ex-type><option value="">Choose a type…</option><?php foreach ($exTypes as $t => $n): ?><option value="<?= h($t) ?>"><?= h(label($t)) ?> (<?= $n ?>)</option><?php endforeach; ?></select></label><?php endif; ?>
+    <label class="ex-note"><span>Resolution note for the selected</span><input name="bulk_note" maxlength="255" placeholder="e.g. Attendance closed; recomputed" data-ex-bulk></label>
+    <div class="ex-btns">
+      <button type="button" class="btn" data-ex-apply title="Write this note on every selected row">Copy note to selected</button>
+      <button type="submit" class="btn btn-primary" data-ex-submit disabled>Resolve selected <span data-ex-count>(0)</span></button>
+    </div>
+  </div>
+  <?php endif; ?>
+  <div class="table-wrap"><table class="table compact ex-table"><thead><tr><?= $canResolve ? '<th class="ex-chk"></th>' : '' ?><th>Employee</th><th>Type</th><th>Message</th><th>Status</th><th<?= $canResolve ? ' class="ex-act"' : '' ?>><?= $canResolve ? 'Resolution note' : '' ?></th></tr></thead><tbody>
+  <?php foreach ($ex as $x): $isOpen = $x['status'] === 'open'; ?>
+    <tr class="<?= $isOpen && $x['blocking'] ? 'row-bad' : '' ?>"<?= $canResolve && $isOpen ? ' data-ex-row data-ex-type="' . h($x['exception_type']) . '"' : '' ?>>
+      <?php if ($canResolve): ?><td class="ex-chk"><?php if ($isOpen): ?><input type="checkbox" name="ex_ids[]" value="<?= (int)$x['id'] ?>" aria-label="Select" data-ex-chk><?php endif; ?></td><?php endif; ?>
+      <td><?= $x['employee_id'] ? h(full_name($x)) : '<em>Run</em>' ?></td><td><?= h(label($x['exception_type'])) ?><?= $x['blocking'] ? ' <span class="badge badge-red">blocking</span>' : ' <span class="badge badge-gray">info</span>' ?></td>
       <td class="small"><?= h($x['message']) ?><?= $x['resolution'] ? '<br><em>Resolution: ' . h($x['resolution']) . '</em>' : '' ?></td><td><?= badge($x['status']) ?></td>
-      <td class="actions"><?php if ($x['status'] === 'open' && $editable): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="_action" value="resolve"><input type="hidden" name="ex_id" value="<?= $x['id'] ?>"><input name="resolution" placeholder="Resolution note" style="width:180px;display:inline-block"> <button class="btn btn-sm">Resolve</button></form><?php endif; ?></td></tr>
-  <?php endforeach; ?></tbody></table>
+      <td class="<?= $canResolve ? 'ex-act' : 'actions' ?>"><?php if ($canResolve && $isOpen): ?><div class="ex-resolve"><input name="notes[<?= (int)$x['id'] ?>]" maxlength="255" placeholder="Resolution note" data-ex-note><button type="button" class="btn btn-sm" data-ex-copy title="Copy this note to every open exception below">Copy down</button><button type="submit" class="btn btn-sm" name="resolve_one" value="<?= (int)$x['id'] ?>" data-ex-one>Resolve</button></div><?php endif; ?></td></tr>
+  <?php endforeach; ?></tbody></table></div>
+  <?php if ($canResolve): ?></form>
+<script>(function () {
+  var f = document.getElementById('exForm'); if (!f) return;
+  var rows = function () { return Array.prototype.slice.call(f.querySelectorAll('tr[data-ex-row]')); };
+  var chk = function (tr) { return tr.querySelector('[data-ex-chk]'); };
+  var all = f.querySelector('[data-ex-all]'), type = f.querySelector('[data-ex-type]'), bulk = f.querySelector('[data-ex-bulk]');
+  var btn = f.querySelector('[data-ex-submit]'), cnt = f.querySelector('[data-ex-count]');
+  function sync() {
+    var rs = rows(), n = rs.filter(function (tr) { return chk(tr).checked; }).length;
+    rs.forEach(function (tr) { tr.classList.toggle('row-sel', chk(tr).checked); });
+    cnt.textContent = '(' + n + ')'; btn.disabled = !n;
+    all.checked = n > 0 && n === rs.length; all.indeterminate = n > 0 && n < rs.length;
+  }
+  all.addEventListener('change', function () { rows().forEach(function (tr) { chk(tr).checked = all.checked; }); if (type) type.value = ''; sync(); });
+  if (type) type.addEventListener('change', function () {
+    if (!type.value) return;
+    rows().forEach(function (tr) { chk(tr).checked = tr.getAttribute('data-ex-type') === type.value; }); sync();
+  });
+  f.addEventListener('change', function (e) { if (e.target.matches('[data-ex-chk]')) sync(); });
+  f.addEventListener('input', function (e) {
+    if (e.target.matches('[data-ex-note]') && e.target.value.trim()) { var c = chk(e.target.closest('tr')); if (!c.checked) { c.checked = true; sync(); } }
+  });
+  f.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ex-copy]');
+    if (b) {
+      var tr = b.closest('tr'), v = tr.querySelector('[data-ex-note]').value.trim(), go = false, n = 0;
+      if (!v) { tr.querySelector('[data-ex-note]').focus(); return; }
+      rows().forEach(function (r) { if (r === tr) { go = true; chk(r).checked = true; return; } if (go) { r.querySelector('[data-ex-note]').value = v; chk(r).checked = true; n++; } });
+      sync(); b.textContent = n ? 'Copied to ' + n : 'No row below'; setTimeout(function () { b.textContent = 'Copy down'; }, 1800);
+      return;
+    }
+    if (e.target.closest('[data-ex-apply]')) {
+      var v2 = bulk.value.trim(); if (!v2) { bulk.focus(); return; }
+      var sel = rows().filter(function (r) { return chk(r).checked; });
+      if (!sel.length) { all.focus(); return; }
+      sel.forEach(function (r) { r.querySelector('[data-ex-note]').value = v2; });
+    }
+  });
+  // Enter in a row's note resolves that row only; Enter in the note for the selected resolves the selected
+  f.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target.matches('input[type=text], input:not([type])')) return;
+    e.preventDefault();
+    if (e.target.matches('[data-ex-note]')) { e.target.closest('tr').querySelector('[data-ex-one]').click(); }
+    else if (!btn.disabled) { btn.click(); }
+  });
+  f.addEventListener('submit', function (e) {
+    var one = e.submitter && e.submitter.hasAttribute('data-ex-one');
+    if (one) return;
+    var n = rows().filter(function (r) { return chk(r).checked; }).length;
+    if (!n || !window.confirm('Resolve the ' + n + ' selected exception' + (n === 1 ? '' : 's') + '? A row without a note takes the note for the selected (or "Reviewed").')) e.preventDefault();
+  });
+  sync();
+})();</script>
+  <?php endif; ?>
 </div>
 <?php endif; ?>
 
