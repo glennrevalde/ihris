@@ -25,7 +25,7 @@ if (is_post()) {
             flash('success', sprintf('%d transaction(s) generated, %d manually encoded transaction(s) kept%s.',
                 $st['employees'], $st['manual_kept'], $st['open_exceptions'] ? ', ' . $st['open_exceptions'] . ' open attendance exception(s)' : ''));
         } elseif ($action === 'reprocess') {
-            $emps = pt_period_employees($p, []);
+            $emps = pt_period_employees($p, ['payable' => 1]);
             $ids = array_map(fn($e) => (int)$e['id'], $emps);
             process_dtr_range($ids, $p['period_start'], $p['period_end']);
             flash('success', sprintf('Daily time records re-processed for %d employee(s) from %s to %s.', count($ids), fmt_date($p['period_start']), fmt_date($p['period_end'])));
@@ -50,7 +50,7 @@ if (!$period) {
     page_footer();
     return;
 }
-$employees = pt_period_employees($period, $filters);
+$employees = pt_period_employees($period, $filters + ['payable' => 1]);   // v44: not the Resigned / Terminated / Retired
 $trans = pairs('SELECT employee_id, source FROM attendance_summaries WHERE cutoff_id = ?', [$period['id']]);
 $openEx = (int)val('SELECT COUNT(*) FROM dtr d JOIN employees e ON e.id = d.employee_id WHERE d.exception_status = "open" AND d.work_date BETWEEN ? AND ? AND e.pay_group_id = ?',
     [$period['period_start'], $period['period_end'], $period['pay_group_id']]);

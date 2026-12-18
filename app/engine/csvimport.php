@@ -318,7 +318,7 @@ function csvi_check(string $kind, array &$rows, array $opt): array
         foreach (rows('SELECT employee_id, id, source, is_closed FROM attendance_summaries WHERE cutoff_id = ?', [$period['id']]) as $x) {
             $existing[(int)$x['employee_id']] = $x;
         }
-        foreach (pt_period_employees($period) as $e) {
+        foreach (pt_period_employees($period, ['payable' => 1]) as $e) {   // v44: not the Resigned / Terminated / Retired
             $periodEmp[(int)$e['id']] = true;
         }
     }
@@ -451,7 +451,9 @@ function csvi_check(string $kind, array &$rows, array $opt): array
 
 function csvi_check_pay(array &$r, array $d, ?array $e, ?array $period, array $periodEmp, array $L, callable $err): void
 {
-    if ($e && $period && !isset($periodEmp[(int)$e['id']])) {
+    if ($e && emp_is_ended($e)) {
+        $err('employee_no', label((string)$e['employment_status']) . ': no transaction is made for this employee (only the Final Pay).');   // v44
+    } elseif ($e && $period && !isset($periodEmp[(int)$e['id']])) {
         $err('employee_no', 'Not in pay code ' . $period['pay_group_code'] . ' for this period.');
     }
     $maxHours = (days_between($period['period_start'], $period['period_end']) + 1) * 24;
@@ -907,7 +909,7 @@ function csvi_template(string $kind, ?array $period = null, bool $withEmployees 
         foreach (rows('SELECT * FROM attendance_summaries WHERE cutoff_id = ?', [$period['id']]) as $s) {
             $cur[(int)$s['employee_id']] = $s;
         }
-        foreach (pt_period_employees($period) as $e) {
+        foreach (pt_period_employees($period, ['payable' => 1]) as $e) {
             $s = $cur[(int)$e['id']] ?? null;
             $row = [];
             foreach ($header as $k) {

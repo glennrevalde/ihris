@@ -12,7 +12,7 @@ $isAms = $route === 'att_summary';
 $side = pt_side($route);   // att: open transactions are encoded and closed; pay: closed transactions are processed
 $filters = pt_filters();
 $period = pt_default_period((int)get('cutoff_id') ?: null);
-$employees = $period ? pt_period_employees($period, $filters) : [];
+$employees = $period ? pt_period_employees($period, $filters + ['payable' => 1]) : [];   // v44: not the Resigned / Terminated / Retired
 $closedMap = $period ? pairs('SELECT employee_id, is_closed FROM attendance_summaries WHERE cutoff_id = ?', [$period['id']]) : [];
 if ($side === 'pay') {
     // only closed attendance transactions appear in the Payroll Transaction
@@ -21,7 +21,10 @@ if ($side === 'pay') {
 $empId = (int)get('emp', 0);
 if ($empId && !array_filter($employees, fn($e) => (int)$e['id'] === $empId)) {
     $emp = row('SELECT e.*, ou.name AS unit_name FROM employees e LEFT JOIN org_units ou ON ou.id = e.org_unit_id WHERE e.id = ?', [$empId]);
-    if ($emp && $period && (int)$emp['pay_group_id'] === (int)$period['pay_group_id'] && ($side === 'att' || !empty($closedMap[$emp['id']]))) {
+    if ($emp && emp_is_ended($emp)) {
+        flash('warning', emp_ended_message($emp));
+        $empId = 0;
+    } elseif ($emp && $period && (int)$emp['pay_group_id'] === (int)$period['pay_group_id'] && ($side === 'att' || !empty($closedMap[$emp['id']]))) {
         $employees[] = $emp;
     } else {
         $empId = 0;

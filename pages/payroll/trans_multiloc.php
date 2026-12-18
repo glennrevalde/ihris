@@ -23,7 +23,10 @@ $backLabel = 'Back to ' . (menu_location($backRoute)[1] ?: 'the transaction');
 $side = get('side') === 'pay' || (get('side') === null && pt_side($backRoute) === 'pay') ? 'pay' : 'att';
 $keep = array_merge(array_filter(['cutoff_id' => $period['id'] ?? null, 'emp' => $empId, 'p2' => $legacyBack ?: null, 'side' => $side]), back_params());
 $rowNow = $period && $empId ? pt_get((int)$period['id'], $empId) : null;
-$editable = pt_row_editable($period, $rowNow, $side);
+$editable = pt_row_editable($period, $rowNow, $side) && !emp_is_ended($emp);   // v44: read-only for the Resigned / Terminated / Retired
+if (!is_post() && emp_is_ended($emp)) {
+    flash('warning', emp_ended_message($emp));
+}
 
 if (is_post()) {
     verify_csrf();
@@ -32,6 +35,7 @@ if (is_post()) {
     $p = pt_period($pid);
     $act = (string)post('_action', 'save');
     try {
+        pt_assert_payable($eid);   // v44
         $rowP = $p ? pt_get($pid, $eid) : null;
         if (!pt_row_editable($p, $rowP, $side)) {
             throw new RuntimeException(pt_locked_reason($p, $rowP, $side));

@@ -1641,7 +1641,8 @@ function process_dtr_range(?array $empIds, string $from, string $to, bool $force
 /** Employees belonging to a pay group and employed at some point in the period. */
 function pay_group_employees(int $payGroupId, string $from, string $to, bool $includeExempt = true): array
 {
-    return rows("SELECT * FROM employees WHERE pay_group_id = ? AND date_hired <= ? AND (date_separated IS NULL OR date_separated >= ?)"
+    // v44: no attendance is processed for an employee whose employment status is Resigned, Terminated or Retired
+    return rows("SELECT * FROM employees WHERE pay_group_id = ? AND date_hired <= ? AND (date_separated IS NULL OR date_separated >= ?)" . emp_not_ended_sql()
         . ($includeExempt ? '' : ' AND timekeeping_exempt = 0') . ' ORDER BY last_name, first_name', [$payGroupId, $to, $from]);
 }
 

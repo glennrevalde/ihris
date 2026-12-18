@@ -39,7 +39,7 @@ if (is_post()) {
             $pf[$k] = (int)post('f_' . $k) ?: null;
         }
         $pf['branch_id'] = id_list(post('f_branch_id')) ?: null;   // v33: one, two or more companies
-        $all = array_map(fn($e) => (int)$e['id'], pt_period_employees($p, $pf));
+        $all = array_map(fn($e) => (int)$e['id'], pt_period_employees($p, $pf + ['payable' => 1]));   // v44: not the Resigned / Terminated / Retired
         $scope = post('emp_scope') === 'select' ? 'select' : 'all';
         $ids = $scope === 'select' ? array_values(array_intersect($all, array_map('intval', (array)post('emp_ids', [])))) : $all;
         if (!$ids) {
@@ -66,7 +66,7 @@ if (is_post()) {
         'org_unit_id' => (int)post('f_org_unit_id') ?: null, 'employee_group_id' => (int)post('f_employee_group_id') ?: null, 'employee_type_id' => (int)post('f_employee_type_id') ?: null]));
 }
 
-$emps = $period ? pt_period_employees($period, $f) : [];
+$emps = $period ? pt_period_employees($period, $f + ['payable' => 1]) : [];
 $trans = $period ? pairs('SELECT employee_id, CONCAT(source, IF(is_closed = 1, \':closed\', \'\')) FROM attendance_summaries WHERE cutoff_id = ?', [$cid]) : [];
 $logs = $period && $emps ? pairs('SELECT employee_id, COUNT(*) FROM attendance_logs WHERE log_time BETWEEN ? AND ? AND employee_id IN (' . in_list(array_column($emps, 'id')) . ') GROUP BY employee_id',
     array_merge([$period['period_start'] . ' 00:00:00', $period['period_end'] . ' 23:59:59'], array_map('intval', array_column($emps, 'id')))) : [];

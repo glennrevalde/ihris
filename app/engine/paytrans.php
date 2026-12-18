@@ -305,7 +305,7 @@ function pt_locked_reason(?array $period, ?array $row, string $side): string
  */
 function att_close_scope(array $period, array $f, ?array $empIds = null): array
 {
-    $emps = pt_period_employees($period, array_intersect_key($f, array_flip(['branch_id', 'employee_group_id', 'employee_type_id', 'org_unit_id', 'q'])));
+    $emps = pt_period_employees($period, array_intersect_key($f, array_flip(['branch_id', 'employee_group_id', 'employee_type_id', 'org_unit_id', 'q'])) + ['payable' => 1]);   // v44
     if ($empIds !== null) {
         $emps = array_values(array_filter($emps, fn($e) => in_array((int)$e['id'], $empIds, true)));
     }
@@ -448,6 +448,12 @@ function pt_period_employees(array $period, array $f = []): array
     // (a newly added employee must appear at once so the payroll master can encode their hours).
     $where = ['e.pay_group_id = ?', "(e.status = 'active' OR e.date_hired <= ?)", '(e.date_separated IS NULL OR e.date_separated >= ?)'];
     $params = [$period['pay_group_id'], $period['period_end'], $period['period_start']];
+    // v44: the processing and entry forms (Process Attendance, Attendance Summary Entry I / II, Attendance and Payroll
+    // Batch Transaction, Payroll Transaction I / II, the imports) leave out the employees whose employment status is
+    // Resigned, Terminated or Retired: no attendance, no transaction and no payroll for them ($f['payable'])
+    if (!empty($f['payable'])) {
+        $where[] = "e.employment_status NOT IN ('resigned','terminated','retired')";
+    }
     $sel = '0 AS split_here';
     // v20: Co. / Branch, Department and Employee group take one, two or more values
     $branches = id_list($f['branch_id'] ?? null);
@@ -543,6 +549,7 @@ function pt_clean(array $in, array $period): array
  */
 function pt_save(int $cutoffId, int $empId, array $values, ?string $remarks = null, string $source = 'manual'): int
 {
+    pt_assert_payable($empId);   // v44
     $old = pt_get($cutoffId, $empId);
     $data = $values;
     $data['source'] = $source;
@@ -561,6 +568,18 @@ function pt_save(int $cutoffId, int $empId, array $values, ?string $remarks = nu
     $id = insert('attendance_summaries', array_merge(['cutoff_id' => $cutoffId, 'employee_id' => $empId], $data + pt_hol_flag()));
     audit('payroll', 'transaction_create', 'attendance_summaries', $id, array_filter($values));
     return $id;
+}
+
+/**
+ * v44: refuse an attendance / payroll transaction for an employee whose employment status is Resigned,
+ * Terminated or Retired (their pay is made by the Final Pay only).
+ */
+function pt_assert_payable(int $empId): void
+{
+    $e = $empId ? row('SELECT id, last_name, first_name, employment_status FROM employees WHERE id = ?', [$empId]) : null;
+    if (emp_is_ended($e)) {
+        throw new RuntimeException(emp_ended_message($e));
+    }
 }
 
 /**
@@ -663,6 +682,7 @@ function pt_branch_part(?array $summary, array $splitRows, int $branchId, int $d
 /** Replace the multi-location rows and set the transaction totals to their sums. */
 function pt_save_branches(int $summaryId, array $byBranch): void
 {
+    pt_assert_payable((int)val('SELECT employee_id FROM attendance_summaries WHERE id = ?', [$summaryId]));   // v44
     q('DELETE FROM attendance_summary_branches WHERE summary_id = ?', [$summaryId]);
     $tot = array_fill_keys(pt_location_fields(), 0.0);
     $n = 0;

@@ -562,6 +562,32 @@ function search_words_sql(array $cols, string $q, array &$params): string
     return '(' . implode(' AND ', $parts) . ')';
 }
 
+/**
+ * v44: employment statuses that end the employment (Resigned, Terminated, Retired). These employees get no
+ * attendance processing, no attendance / payroll transaction and no payroll (only their Final Pay).
+ */
+const EMP_ENDED_STATUSES = ['resigned', 'terminated', 'retired'];
+
+/** SQL condition (with a leading AND) keeping the employees whose employment has not ended. */
+function emp_not_ended_sql(string $alias = ''): string
+{
+    return ' AND ' . ($alias !== '' ? $alias . '.' : '') . "employment_status NOT IN ('resigned','terminated','retired')";
+}
+
+/** Has the employment of this employee (a row of employees) ended: Resigned, Terminated or Retired? */
+function emp_is_ended(?array $e): bool
+{
+    return $e !== null && in_array((string)($e['employment_status'] ?? ''), EMP_ENDED_STATUSES, true);
+}
+
+/** The message shown when an employee whose employment ended is chosen on an attendance / payroll form. */
+function emp_ended_message(array $e): string
+{
+    $st = function_exists('label') ? label((string)$e['employment_status']) : (string)$e['employment_status'];
+    return trim(($e['last_name'] ?? '') . ', ' . ($e['first_name'] ?? ''), ', ') . ' is ' . $st
+        . ': no attendance or payroll transaction and no payroll are made for this employee (only the Final Pay).';
+}
+
 function employee_options(bool $activeOnly = true, ?string $extraWhere = null, array $params = [], bool $scoped = true): array
 {
     // only the employees of the user's company / branch and department assignment (app/engine/scope.php)

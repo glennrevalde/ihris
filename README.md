@@ -212,6 +212,18 @@ Demo data covers **August–September 2026**: August has approved cutoffs and fi
 | Multi-location hours listed by Co. / Branch | Payroll Batch Transaction and Attendance Batch Transaction Entry: choosing a company / branch lists its employees **and** everyone whose multi-location entry has hours there. Their row shows only the hours of that branch (*Part of a multi-location transaction*); saving it changes that location and the total becomes the sum of the locations again. All companies lists every transaction whole. |
 | Payroll Register and payslips by branch | Payroll Batch Register → Co. / Branch: the employees of the branch plus the multi-location employees who worked there, each with only the pay earned in that branch, its share of the employer contributions and the deductions when it is the deduction source (*Branch part*). The branch totals of all branches add up to the *All* register. **Branch payslip** opens the payslip on that branch's tab. Print Payslips with a company / branch prints the branch payslip of those employees; with All, one consolidated payslip each (or split). Print and CSV export follow the same filter. |
 
+### Additions in version 44: no attendance, transactions or payroll for the Resigned, Terminated and Retired
+
+No database change, no stylesheet change.
+
+| Request | Where in the app |
+|---|---|
+| Employment status Resigned, Terminated or Retired: not included in Payroll Runs (Process) | `payroll_run_employees()` leaves them out of the regular, special and 13th month runs (the Final Pay still pays them); a recompute removes a line computed before the status changed; the Payroll Computation form no longer offers their names in Employee / ID. |
+| Not included in Process Attendance | Process Attendance, Auto-Generate and every summarizing of a period (`pay_group_employees()`) skip them. |
+| Attendance Summary Entry, Attendance Summary Entry II, Attendance Batch Transaction not available to them | Not listed (`pt_period_employees(..., ['payable' => 1])`); opening one by its link shows a notice; Attendance Transaction Closing leaves them out too. |
+| Payroll Transaction, Payroll Transaction II, Payroll Batch Transaction not available to them | The same; Multi-Location Entry is read-only for them; `pt_save()` refuses a transaction for them, and the CSV / Excel import of transactions rejects their rows. |
+| No payroll computed, names not selectable in payroll processing | All of the above together. Their past transactions, payslips and reports stay as they were. |
+
 ### Additions in version 43: resolve payroll exceptions together, Excel export of every report
 
 No database change. The stylesheet loads as `app.css?v=51`. New file `app/xlsxwrite.php` (Excel writer, no extension needed besides zlib); `app/bootstrap.php` loads it.

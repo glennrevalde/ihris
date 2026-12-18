@@ -252,7 +252,7 @@ page_header($isNew ? 'New Employee' : 'Edit Employee — ' . full_name($emp, fal
     <?= $F('date_hired', ['label' => 'Date hired', 'type' => 'date', 'required' => true]) ?>
     <?= $F('date_regularized', ['label' => 'Date regularized', 'type' => 'date']) ?>
     <?= $F('employment_status', ['label' => 'Employment status', 'type' => 'select', 'options' => EMPLOYMENT_STATUSES, 'required' => true,
-        'help' => 'Resigned, Terminated and Retired: end the employment with Separate employee on the 201 file (date, final pay); the status is then set by itself.']) ?>
+        'help' => 'Resigned, Terminated and Retired: end the employment with Separate employee on the 201 file (date, final pay); the status is then set by itself. The employee is then left out of Process Attendance, the attendance and payroll transactions and the payroll runs (only the Final Pay pays them).']) ?>
     <?= $F('position', ['label' => 'Position', 'required' => true]) ?>
     <?= $F('rank_level', ['label' => 'Rank / level', 'help' => 'e.g. Rank-and-file, Supervisory, Managerial']) ?>
     <?= $F('org_unit_id', ['label' => 'Organizational unit', 'type' => 'select', 'options' => org_unit_options()]) ?>

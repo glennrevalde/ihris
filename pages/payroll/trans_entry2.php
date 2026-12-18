@@ -11,13 +11,17 @@ $side = pt_side($route);
 $filters = pt_filters();
 $period = pt_default_period((int)get('cutoff_id') ?: null);
 $editable = pt_period_editable($period, $side);
-$employees = $period ? pt_period_employees($period, $filters) : [];
+$employees = $period ? pt_period_employees($period, $filters + ['payable' => 1]) : [];   // v44: not the Resigned / Terminated / Retired
 $closedMap = $period ? pairs('SELECT employee_id, is_closed FROM attendance_summaries WHERE cutoff_id = ?', [$period['id']]) : [];
 if ($side === 'pay') {
     // only closed attendance transactions appear in the Payroll Transaction
     $employees = array_values(array_filter($employees, fn($e) => !empty($closedMap[$e['id']])));
 }
 $empId = (int)get('emp', 0);
+if ($empId && emp_is_ended($endedEmp = row('SELECT id, last_name, first_name, employment_status FROM employees WHERE id = ?', [$empId]))) {
+    flash('warning', emp_ended_message($endedEmp));   // v44
+    $empId = 0;
+}
 $keep = array_filter(array_merge(['p' => $route, 'cutoff_id' => $period['id'] ?? null], $filters), fn($v) => $v !== null && $v !== '');
 $keep = array_merge($keep, back_params());
 

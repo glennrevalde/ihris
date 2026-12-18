@@ -241,14 +241,15 @@ function payroll_run_employees(array $run): array
         $fp = row('SELECT employee_id FROM final_pays WHERE payroll_run_id = ?', [$run['id']]);
         return $fp ? rows('SELECT * FROM employees WHERE id = ?', [$fp['employee_id']]) : [];
     }
-    $excludeFinal = " AND id NOT IN (SELECT fp.employee_id FROM final_pays fp WHERE fp.status = 'released')";
+    // v44: an employee whose employment status is Resigned, Terminated or Retired is never paid by a run (only the Final Pay)
+    $excludeFinal = " AND id NOT IN (SELECT fp.employee_id FROM final_pays fp WHERE fp.status = 'released')" . emp_not_ended_sql();
     if ($run['run_type'] === 'thirteenth') {
         $y = (int)substr($run['period_end'], 0, 4);
         return rows("SELECT * FROM employees WHERE pay_group_id = ? AND date_hired <= ? AND (date_separated IS NULL OR YEAR(date_separated) >= ?)$excludeFinal ORDER BY last_name, first_name",
             [$run['pay_group_id'], $run['period_end'], $y]);
     }
     if ($run['run_type'] === 'special') {
-        return rows("SELECT * FROM employees WHERE pay_group_id = ? AND status = 'active' ORDER BY last_name, first_name", [$run['pay_group_id']]);
+        return rows("SELECT * FROM employees WHERE pay_group_id = ? AND status = 'active'" . emp_not_ended_sql() . " ORDER BY last_name, first_name", [$run['pay_group_id']]);
     }
     return rows("SELECT * FROM employees WHERE pay_group_id = ? AND date_hired <= ? AND (date_separated IS NULL OR date_separated >= ?)$excludeFinal ORDER BY last_name, first_name",
         [$run['pay_group_id'], $run['period_end'], $run['period_start']]);
@@ -400,6 +401,11 @@ function payroll_compute(int $runId, ?array $opt = null): array
             $ids = implode(',', array_map(fn($e) => (int)$e['id'], $emps));
             q("DELETE FROM payroll_items WHERE run_id = ? AND employee_id IN ($ids)", [$runId]);
             q("DELETE FROM payroll_exceptions WHERE run_id = ? AND (employee_id IN ($ids) OR employee_id IS NULL)", [$runId]);
+            if ($run['run_type'] !== 'final_pay') {
+                // v44: a line computed before the employment status became Resigned / Terminated / Retired goes away
+                q("DELETE FROM payroll_items WHERE run_id = ? AND employee_id IN (SELECT e.id FROM employees e WHERE e.employment_status IN ('resigned','terminated','retired'))", [$runId]);
+                q("DELETE FROM payroll_exceptions WHERE run_id = ? AND employee_id IN (SELECT e.id FROM employees e WHERE e.employment_status IN ('resigned','terminated','retired'))", [$runId]);
+            }
         } else {
             q('DELETE FROM payroll_items WHERE run_id = ?', [$runId]);
             q('DELETE FROM payroll_exceptions WHERE run_id = ?', [$runId]);

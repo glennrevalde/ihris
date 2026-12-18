@@ -2411,6 +2411,7 @@ return [
     'Press Process. The result says how many employees were processed, how many manual entries were replaced or kept and how many exceptions are still open.',
 ],
 'rules' => [
+    'An employee whose Employment status is Resigned, Terminated or Retired is not listed and cannot be chosen here: no attendance is processed, no attendance or payroll transaction is made and no payroll is computed for them; their last pay is made by the Final Pay. Opening one directly shows a notice instead.',
     'A transaction already closed for payroll is never changed.',
     'An approved or locked period cannot be processed. Reopen it first.',
     'Unticked, a manually encoded transaction is kept as typed; ticked, it is replaced by the processed attendance and is marked as coming from attendance.',
@@ -2749,6 +2750,7 @@ return [
     ['Co. / Branch, Department, Employee group', 'Co. / Branch, Department and Employee group take one, two or more values: open the list, tick the companies / branches (departments, groups) wanted, use Find, All or Clear, and close it with Done (or a click outside). Nothing ticked = all. A department includes the units under it.'],
 ],
 'rules' => [
+    'An employee whose Employment status is Resigned, Terminated or Retired is not listed and cannot be chosen here: no attendance is processed, no attendance or payroll transaction is made and no payroll is computed for them; their last pay is made by the Final Pay. Opening one directly shows a notice instead.',
     'Every figure must be a number and cannot be negative.',
     'An hour figure larger than the number of hours in the period is refused, and absent hours cannot exceed the hours worked.',
     'Attendance side (Attendance Summary Entry): only open transactions can be changed. Press Close attendance entry to close the employee shown, whether the figures were summarized from the logs or encoded by hand; Re-open entry sends it back. A closed transaction is read-only here.',
@@ -2788,6 +2790,7 @@ return [
     'Attendance Summary Entry II: press Close attendance entry to close every open transaction listed with the current filters (Co. / Branch, department, group, type), summarized or manual alike. Tick Exceptions reviewed first when open DTR exceptions remain. Re-open sends the closed transactions of the filters back.',
 ],
 'rules' => [
+    'An employee whose Employment status is Resigned, Terminated or Retired is not listed and cannot be chosen here: no attendance is processed, no attendance or payroll transaction is made and no payroll is computed for them; their last pay is made by the Final Pay. Opening one directly shows a notice instead.',
     'Payroll Transaction II lists only closed attendance transactions; the payroll run pays only those.',
     'A closed row shows Closed under its source and cannot be changed from the attendance side.',
 ],
@@ -2826,6 +2829,7 @@ return [
     ['Co. / Branch, Department, Employee group', 'Co. / Branch, Department and Employee group take one, two or more values: open the list, tick the companies / branches (departments, groups) wanted, use Find, All or Clear, and close it with Done (or a click outside). Nothing ticked = all. A department includes the units under it.'],
 ],
 'rules' => [
+    'An employee whose Employment status is Resigned, Terminated or Retired is not listed and cannot be chosen here: no attendance is processed, no attendance or payroll transaction is made and no payroll is computed for them; their last pay is made by the Final Pay. Opening one directly shows a notice instead.',
     'Rows that did not change, and new rows that are entirely zero, are skipped.',
     'Saving a Part row changes that location of the multi-location entry; the total hours of the employee become the sum of the locations again.',
     'A row that fails validation is listed with its reason and is not saved. The rest still save.',
@@ -3396,6 +3400,7 @@ return [
     ['Final pay', 'Not created here. It is created from the Final Pay screen.'],
 ],
 'rules' => [
+    'An employee whose Employment status is Resigned, Terminated or Retired is not listed and cannot be chosen here: no attendance is processed, no attendance or payroll transaction is made and no payroll is computed for them; their last pay is made by the Final Pay. Opening one directly shows a notice instead.',
     'Two regular runs cannot overlap for the same pay group. Special and 13th month runs may.',
     'The run is linked automatically to the attendance cutoff that matches its period.',
     'Only cancelled runs can be deleted, and never one with a loan or ledger posting. Deleting is recorded in the audit trail.',
@@ -3430,6 +3435,7 @@ return [
     ['Employee / ID, Company / Branch and Department (reprocess only)', 'Optional filters of the Payroll Computation: pick one, two or more employees, companies / branches or departments (Ctrl or tap for several; Find narrows each list; Clear empties it). Only the employees matching them are reprocessed; the other employees of the run keep their figures. Together they narrow each other, and they also combine with Employee Group, Type and Selection.'],
 ],
 'rules' => [
+    'An employee whose Employment status is Resigned, Terminated or Retired is not listed and cannot be chosen here: no attendance is processed, no attendance or payroll transaction is made and no payroll is computed for them; their last pay is made by the Final Pay. Opening one directly shows a notice instead.',
     'Only closed attendance transactions are paid. An employee whose attendance transaction is still open gets a blocking Attendance not closed exception and is paid nothing until it is closed in Attendance Transaction Closing and the payroll is processed again.',
     'Blocking exceptions are an attendance cutoff with no closed transaction, a missing hours transaction for a daily-rated employee, a negative net pay, and, when the run reads live attendance, unauthorized overtime or open attendance exceptions.',
     'Information exceptions are a deduction deferred by the minimum take-home rule, a deduction skipped for want of written consent, an employee with no earnings at all, and a 13th month pay date after the PD 851 deadline.',

@@ -169,9 +169,11 @@ if ($preFrom !== '') {
 $calcBranches = pairs("SELECT id, CONCAT(COALESCE(branch_code, code), ' — ', name) FROM branches WHERE is_active = 1 ORDER BY company_code, branch_code, code");
 $calcGroups = emp_group_options();
 $calcTypes = pairs("SELECT id, CONCAT(code, ' — ', name) FROM emp_types WHERE is_active = 1 ORDER BY code");
-$calcEmps = pairs("SELECT employee_no, CONCAT(employee_no, ' — ', last_name, ', ', first_name) FROM employees WHERE pay_group_id = ?" . user_scope_sql('employees') . ' ORDER BY employee_no', [$run['pay_group_id']]);
+// v44: an employee whose employment status is Resigned, Terminated or Retired cannot be chosen (only a Final Pay pays them)
+$calcEnded = $run['run_type'] === 'final_pay' ? '' : emp_not_ended_sql();
+$calcEmps = pairs("SELECT employee_no, CONCAT(employee_no, ' — ', last_name, ', ', first_name) FROM employees WHERE pay_group_id = ?" . $calcEnded . user_scope_sql('employees') . ' ORDER BY employee_no', [$run['pay_group_id']]);
 // v14: Employee / ID, Company / Branch and Department filters (one, two or more of each)
-$calcEmpIds = pairs("SELECT id, CONCAT(employee_no, ' — ', last_name, ', ', first_name) FROM employees WHERE pay_group_id = ?" . user_scope_sql('employees') . ' ORDER BY last_name, first_name', [$run['pay_group_id']]);
+$calcEmpIds = pairs("SELECT id, CONCAT(employee_no, ' — ', last_name, ', ', first_name) FROM employees WHERE pay_group_id = ?" . $calcEnded . user_scope_sql('employees') . ' ORDER BY last_name, first_name', [$run['pay_group_id']]);
 $calcUnits = pairs('SELECT id, name FROM org_units WHERE is_active = 1 ORDER BY name');
 $multiPick = function (string $name, string $label, array $opts, array $sel, string $all, string $id) {
     $o = '';

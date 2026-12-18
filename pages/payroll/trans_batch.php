@@ -130,7 +130,7 @@ if (!$period) {
     page_footer();
     return;
 }
-$employees = pt_period_employees($period, $filters + ['with_split' => 1]);
+$employees = pt_period_employees($period, $filters + ['with_split' => 1, 'payable' => 1]);   // v44: not the Resigned / Terminated / Retired
 $trans = [];
 foreach (rows('SELECT * FROM attendance_summaries WHERE cutoff_id = ?', [$period['id']]) as $r) {
     $trans[(int)$r['employee_id']] = $r;
